@@ -14,8 +14,12 @@ if (ROOT && /(case|ready)\.mjs$/.test(me)) {
     console.log(`  browser ${n} started, ${browser.version()}`);
     browser.newContext = async (x) => {
       const c = await open(x);
+      // These hold for every browser of the run.
+      if (FAULT === "near-404") await c.route(/\/near\//, (r) => r.fulfill({ status: 404, body: "" }));
+      if (FAULT === "near-slow") await c.route(/\/near\//, async (r) => { await new Promise((go) => setTimeout(go, 20_000)); await r.continue().catch(() => {}); });
+      if (FAULT === "error") await c.addInitScript(() => addEventListener("load", () => { throw new Error("made up for this test"); }));
       if (first && FAULT === "blank") await c.addInitScript(() => { for (const f of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced", "drawRangeElements"]) WebGL2RenderingContext.prototype[f] = () => {}; });
-      if (first && FAULT === "lost") await c.addInitScript(() => setInterval(() => { const m = document.querySelector('canvas[aria-label^="3D map of"]'); if (m && !window.gone && performance.now() > 8000) { window.gone = true; m.getContext("webgl2").getExtension("WEBGL_lose_context").loseContext(); } }, 200));
+      if (first && FAULT === "lost") await c.addInitScript(() => setInterval(() => { const m = document.querySelector('canvas[aria-label^="3D map of"]'); if (m && !window.gone && performance.now() > 1500) { window.gone = true; m.getContext("webgl2").getExtension("WEBGL_lose_context").loseContext(); } }, 200));
       // Something over the map that never stops changing.
       if (first && FAULT === "moving") await c.addInitScript(() => addEventListener("DOMContentLoaded", () => { const d = document.createElement("div"); d.style.cssText = "position:fixed;inset:0;z-index:99;pointer-events:none"; document.documentElement.append(d); let k = 0; setInterval(() => { d.style.background = `rgba(${k = (k + 60) % 256},0,0,.5)`; }, 90); }));
       return c;

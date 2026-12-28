@@ -31,6 +31,12 @@ for (const [tail, more] of [["", {}], ["-chrome", { CHANNEL: "chrome" }]]) {
   await test(`torbay-new${tail}`, "new", "ca/torbay", 5, 90, "exit", o);
   await test(`amsterdam-old${tail}`, "old", "nl/amsterdam", 5, 90, "end", o);
   await test(`amsterdam-new${tail}`, "new", "nl/amsterdam", 5, 90, "exit", o);
+  await test(`rexburg-old${tail}`, "old", "us/rexburg", 5, 90, "end", o);
+  await test(`rexburg-new${tail}`, "new", "us/rexburg", 5, 90, "exit", o);
+  await test(`near-slow-old${tail}`, "old", "us/rexburg", 2, 90, "end", { ...o, fault: "near-slow" });
+  await test(`near-slow${tail}`, "new", "us/rexburg", 2, 90, "exit", { ...o, fault: "near-slow" });
+  await test(`near-404${tail}`, "new", "us/rexburg", 2, 90, "exit", { ...o, fault: "near-404" });
+  await test(`error${tail}`, "new", "ca/torbay", 1, 90, "exit", { ...o, fault: "error" });
   await test(`blank${tail}`, "new", "ca/torbay", 1, 90, "exit", { ...o, fault: "blank" });
   await test(`lost${tail}`, "new", "ca/torbay", 1, 90, "exit", { ...o, fault: "lost" });
   await test(`moving${tail}`, "new", "ca/torbay", 1, 40, "exit", { ...o, fault: "moving" });
@@ -45,4 +51,8 @@ spawnSync("git", ["config", `url.${root}.insteadOf`, "https://github.com/william
 const ready = { limit: 1200, more: { PATH: `${bin}:${process.env.PATH}` } };
 await go("ready", "node", ["site/scripts/ready.mjs", "ca/torbay"], ready);
 await go("ready-stall", "node", ["site/scripts/ready.mjs", "ca/torbay"], { ...ready, fault: "stall", more: { ...ready.more, CHANNEL: "chrome" } });
+await go("ready-large", "node", ["site/scripts/ready.mjs", "nl/amsterdam"], { ...ready, limit: 1500 });
+// Without a running site the command starts one itself, for people who develop.
+if (!only.length || only.includes("ready-dev")) { spawnSync("sh", ["-c", "kill $(lsof -ti tcp:3517 -s tcp:listen)"]); await new Promise((r) => setTimeout(r, 3000)); }
+await go("ready-dev", "node", ["site/scripts/ready.mjs", "us/rexburg"], { ...ready, limit: 1500 });
 if (existsSync(join(root, ".cache/ready"))) cpSync(join(root, ".cache/ready"), join(out, "ready"), { recursive: true });

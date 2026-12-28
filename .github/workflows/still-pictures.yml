@@ -17,6 +17,7 @@ env:
   SOURCE: ${{ inputs.source }}
   OLD: ${{ inputs.old }}
   CASES: ${{ inputs.cases }}
+  PREPARE_ONLY: ca/torbay us/rexburg nl/amsterdam
   KIND: ${{ inputs.computer }}
 jobs:
   pictures:
@@ -42,9 +43,8 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npx playwright-core install chromium
-      - name: Build the site with two places
+      - name: Build the site with three places
         working-directory: city/site
-        env: { PREPARE_ONLY: ca/torbay nl/amsterdam }
         run: |
           node scripts/prepare.mjs
           node scripts/merged.mjs
