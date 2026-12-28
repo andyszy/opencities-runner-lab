@@ -7,14 +7,16 @@ on:
       source: { description: "upstream, or a branch of andyszy/opencities", type: string, default: avenue-of-youth-night, required: true }
       places: { description: Places separated by spaces, type: string, default: kr/seoul, required: true }
       only: { description: "Only these shots (spaces). Empty takes all", type: string }
+      jobs: { description: "One job for each: a JSON list of 'variant shot shot'", type: string, default: '["all"]' }
       test: { description: Also run the checks, type: boolean, default: false }
 permissions:
   contents: read
 jobs:
   pictures:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    env: { SHA: "${{ inputs.sha }}", SOURCE: "${{ inputs.source }}", PLACES: "${{ inputs.places }}", ONLY: "${{ inputs.only }}" }
+    timeout-minutes: 45
+    strategy: { fail-fast: false, max-parallel: 8, matrix: { job: "${{ fromJSON(inputs.jobs) }}" } }
+    env: { SHA: "${{ inputs.sha }}", SOURCE: "${{ inputs.source }}", PLACES: "${{ inputs.places }}", ONLY: "${{ inputs.only }}", JOB: "${{ matrix.job }}" }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { path: lab, persist-credentials: false }
@@ -48,7 +50,7 @@ jobs:
           node site/scripts/shoot.mjs "$PWD" "$GITHUB_WORKSPACE/out" ../lab/nightlife/shots.json $PLACES
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with: { name: nightlife, path: out, retention-days: 7 }
+        with: { name: "nightlife-${{ strategy.job-index }}", path: out, retention-days: 7 }
   checks:
     if: inputs.test
     runs-on: ubuntu-latest
