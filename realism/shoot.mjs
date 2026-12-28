@@ -58,7 +58,26 @@ for (const place of places) {
     const views = [];
     for (const facing of lm.facings ?? [0, 90, 180, 270]) {
       let pose;
-      if (info.box) {
+      if (info.box && process.env.FRAME) {
+        // Fit the whole box in view, then search for a pose that sees most of the landmark: higher first for low ones, closer, then a small turn.
+        const [lo, hi, w, d] = info.box, h = hi - lo, r = 0.5 * Math.hypot(w, d, h);
+        const probe = async (p) => { await page.evaluate((q) => window.city.setCamera(q), p); return await page.evaluate((id) => window.city.seenOf(id), lm.id); };
+        const first = { at: info.spot, facing, rise: 0.3, distance: 200, height: lo + h * 0.45 };
+        await page.evaluate((p) => window.city.setCamera(p), first); await page.waitForTimeout(300); await quiet(15000);
+        const s0 = await probe(first), half = Math.atan(Math.tan(((s0?.fov ?? 45) * Math.PI) / 360) * Math.min(1, s0?.aspect ?? 1.6));
+        const fit = Math.max(45, (1.15 * r) / Math.tan(half));
+        const rises = h < 30 ? [0.35, 0.6, 0.9] : h < 80 ? [0.15, 0.35, 0.6, 0.9] : [0.1, 0.3, 0.6];
+        let best = null;
+        search: for (const turn of [0, -25, 25, -50, 50]) for (const rise of rises) for (const k of [1, 0.8, 1.3]) {
+          const p = { at: info.spot, facing: (facing + turn + 360) % 360, rise, distance: fit * k, height: lo + h * 0.45 };
+          const s = await probe(p); if (!s) continue;
+          const score = (s.inside || s.behind ? -1 : s.frac) - (s.cut ? 0.15 : 0) - Math.abs(turn) / 400 - (rise - rises[0]) / 10;
+          if (!best || score > best.score) best = { pose: p, score, seen: s };
+          if (!s.inside && !s.behind && !s.cut && s.frac >= 0.7) break search;
+        }
+        pose = best?.pose ?? first;
+        info.framing = [...(info.framing ?? []), { facing, ...best?.seen, score: best?.score }];
+      } else if (info.box) {
         const [lo, hi, w, d] = info.box, h = hi - lo, wide = Math.max(w, d);
         const [R, D] = (process.env.POSE || "0.09,130").split(",").map(Number);
         pose = { at: info.spot, facing, rise: R, distance: Math.max(D, 2.3 * h, 1.7 * wide), height: lo + h * 0.4 };
@@ -71,6 +90,7 @@ for (const place of places) {
       try { await page.screenshot({ path: join(out, file), type: "jpeg", quality: 85, timeout: 240000 }); }
       catch (e) { console.log(place, lm.id, facing, "shot failed", String(e).slice(0, 120)); continue; }
       views.push({ facing, file, pose, ms: Date.now() - t0 });
+      console.log(place, lm.id, facing, JSON.stringify(pose), JSON.stringify(info.framing?.at(-1) ?? null));
     }
     meta.push({ ...lm, ...info, views });
     writeFileSync(join(out, `meta-${places.join("+").replaceAll("/", "_")}.json`), JSON.stringify(meta, null, 1));
