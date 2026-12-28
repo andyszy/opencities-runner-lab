@@ -1,7 +1,7 @@
 name: Timing runner spike
 on:
   push:
-    branches: [main]
+    branches: [smoke]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,13 +23,26 @@ jobs:
           repository: william-wei-zhu/opencities
           ref: 72325f3cd0a633e4002fd1ccb89fc6d66461a0bf
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /package*.json
+            /.npmrc
+            /packages/
+            /live/
+            /examples/
+            /site/
+            /places/*/*/place.json
+            /places/*/*/buildings/
+            /places/fr/paris/
+            /places/gb/london/
+            /places/gb/fareham/
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
       - run: |
           mkdir raw
           echo "$ImageOS $ImageVersion $RUNNER_ARCH" | tee raw/image.txt
-          { sw_vers; sysctl -n machdep.cpu.brand_string; sysctl hw.memsize hw.ncpu; system_profiler SPDisplaysDataType; } | tee raw/host.txt
+          { sw_vers; sysctl -n machdep.cpu.brand_string; sysctl hw.memsize hw.ncpu; system_profiler SPDisplaysDataType; system_profiler -json SPDisplaysDataType; } | tee raw/host.txt
           npm ci
           npx playwright-core install chromium
       - name: Probe shell, full headless Chromium and explicit ANGLE
@@ -49,9 +62,16 @@ jobs:
               });
               const {gpu} = await (await b.newBrowserCDPSession()).send("SystemInfo.getInfo");
               console.log(JSON.stringify({channel,args,version:b.version(),renderer,status:gpu.featureStatus,devices:gpu.devices}));
-              await p.goto("chrome://gpu",{timeout:10000});
-              const list = p.locator("#feature-status-list, #feature-status ul").filter({hasText:"WebGL"}).first();
-              console.log(await list.innerText({timeout:6000}));
+              if (channel) {
+                await p.goto("chrome://gpu/",{timeout:10000});
+                const cdp=await p.context().newCDPSession(p);
+                for(let n=0;n<10;n++){
+                  await p.waitForTimeout(500);
+                  const {nodes}=await cdp.send("Accessibility.getFullAXTree");
+                  const text=nodes.filter(n=>n.role.value==="StaticText").map(n=>n.name?.value).join(" ");
+                  if(text.includes("WebGL") || n===9){console.log(text.slice(0,1600));break;}
+                }
+              }
             } catch(e) { console.error(e.message); } finally { await b.close(); }
           }
           JS
