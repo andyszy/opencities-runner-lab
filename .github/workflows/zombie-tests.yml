@@ -1,0 +1,47 @@
+# Runs the site's tests of a commit of andyszy/opencities, inside a container started as the merge train starts it (auto-merge.yml in william-wei-zhu/opencities),
+# whose process 1 is `sleep infinity` and so collects no ended process. With `where: runner`, straight on the runner instead.
+name: zombie-tests
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Exact commit of andyszy/opencities
+        required: true
+      where:
+        description: container or runner
+        default: container
+permissions:
+  contents: read
+jobs:
+  tests:
+    name: site tests of ${{ inputs.sha }} on the ${{ inputs.where }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch the commit
+        run: |
+          git clone -q --filter=blob:none --no-checkout https://github.com/andyszy/opencities.git "$RUNNER_TEMP/train"
+          git -C "$RUNNER_TEMP/train" -c core.hooksPath=/dev/null checkout -q --detach "$SHA"
+          test "$(git -C "$RUNNER_TEMP/train" rev-parse HEAD)" = "$SHA"
+          echo "BASE=$(git -C "$RUNNER_TEMP/train" rev-parse HEAD^1)" >> "$GITHUB_ENV"
+        env:
+          SHA: ${{ inputs.sha }}
+      - name: Install and test in the container
+        if: inputs.where == 'container'
+        run: |
+          docker run --name train -d --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp -e CI=true -e ONLY=changed -e "BASE=$BASE" -v "$RUNNER_TEMP/train:/train" -w /train "node:22" sleep infinity
+          docker exec train sh -c 'cat /proc/1/cmdline | tr "\0" " "; echo'
+          docker exec train npm ci
+          docker exec train sh -c "npm test -w site"
+      - name: Install and test on the runner
+        if: inputs.where == 'runner'
+        working-directory: ${{ runner.temp }}/train
+        run: |
+          npm ci
+          npm test -w site
+        env:
+          CI: "true"
+          ONLY: changed
