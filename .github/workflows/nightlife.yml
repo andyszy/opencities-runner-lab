@@ -37,7 +37,7 @@ jobs:
           npm ci --no-audit --no-fund
           npx playwright-core install chromium
           mkdir -p site/public/avatars/clips
-          for item in a clips/idle clips/run clips/jump; do curl --retry 2 -fsSL "https://opencities.dev/avatars/$item.glb" -o "site/public/avatars/$item.glb"; done
+          for item in a clips/idle clips/run clips/jump; do f="site/public/avatars/$item.glb"; curl --compressed --retry 2 -fsSL "https://opencities.dev/avatars/$item.glb" -o "$f"; [ "$(head -c 4 "$f")" = glTF ]; done
       - name: Prepare the places
         working-directory: city
         run: |
