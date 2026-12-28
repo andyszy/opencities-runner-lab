@@ -1,0 +1,73 @@
+name: Warsaw opening phases
+on:
+  workflow_dispatch:
+    inputs:
+      sha: {type: string, required: true}
+permissions:
+  contents: read
+concurrency: speed-phases
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: william-wei-zhu/opencities
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: 22}
+      - run: npm ci --no-audit --no-fund && npx playwright-core install chromium
+      - name: Identify long tasks in a diagnostic copy, not an absolute speed measurement
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          function change(file, substitutions) {
+            let src = readFileSync(file, 'utf8');
+            for (const [anchor, replacement] of substitutions) {
+              if (src.split(anchor).length !== 2) throw Error(anchor);
+              src = src.replace(anchor, () => replacement);
+            }
+            writeFileSync(file, src);
+          }
+          const phase = (anchor, name) => [anchor, `performance.mark("${name}");\n    ${anchor}`];
+          const engine = 'packages/opencities/src/engine/';
+          change(engine+'build.ts', [
+            phase('const ground = groundOf(data.hills), decks', 'decode'),
+            phase('const detail = buildDetail(', 'detail'),
+            phase('const paint = [await layer(', 'land'),
+            phase('const WALK = "#b9b1a2"', 'sidewalks'),
+            phase('hills = buildHills(', 'hills'),
+            phase('scene.add(hills.mesh);', 'hills-end'),
+            phase('const past = data.beyond', 'beyond'),
+            phase('const surfaces = buildingSurfaces();', 'surfaces')
+          ]);
+          change(engine+'terrain.ts', [
+            phase('const inside: [number, number][]', 'grid'),
+            phase('const small = cell / n;', 'grid-corners'),
+            phase('for (const [i, j] of inside) {', 'grid-fine'),
+            phase('return geometryOf(positions, normals, indices);', 'grid-end')
+          ]);
+          change(engine+'view.ts', [
+            phase('const city = await buildCity(', 'city'),
+            phase('const mapWalls = () => {', 'city-end'),
+            ['const breath = () => new Promise<void>((r) => setTimeout(r, 0));', 'const breath = () => new Promise<void>((r) => { performance.mark("yield"); setTimeout(r, 0); });']
+          ]);
+          change('site/scripts/speed.mjs', [
+            ['const longest = Math.max', `const marks = performance.getEntriesByType("mark").filter(m=>m.startTime>=window.measured.from);
+              const tasks = m.tasks.filter(([t])=>t>=m.from).sort((a,b)=>b[1]-a[1]).slice(0,10);
+              console.log("PHASES", JSON.stringify({marks:marks.filter(m=>m.name!=="yield").map(e=>[e.name,Math.round(e.startTime-m.from)]),tasks:tasks.map(([t,d])=>[Math.round(t-m.from),d,marks.filter(e=>e.startTime>=t && e.startTime<t+d+1).map(e=>[e.name,Math.round(e.startTime-t)])])}));
+              const longest = Math.max`],
+            ['await page.goto(`${site}/places/index.json`);', `page.on("console", m=>{if(m.text().startsWith("PHASES")) console.log(m.text())});
+              await page.goto(\`\${site}/places/index.json\`);`]
+          ]);
+          JS
+          PREPARE_ONLY=pl/warsaw npm run prepare-data -w site
+          FIRST=1 SIZES=phases.json node --input-type=module <<'JS'
+          import { serve } from './site/scripts/frames.mjs';
+          const server = await serve(process.cwd());
+          process.env.SITE = 'http://127.0.0.1:'+server.address().port;
+          process.argv = ['node','speed.mjs','pl/warsaw','pl/warsaw','pl/warsaw'];
+          await import('./site/scripts/speed.mjs');
+          JS
