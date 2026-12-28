@@ -7,6 +7,7 @@ on:
       sha: { description: Full commit of andyszy/opencities with site/scripts/postcard.mjs, type: string, required: true }
       prs: { description: Merged pull request numbers, type: string, required: true }
       site: { description: Site to picture, type: string, default: "https://opencities.dev" }
+      cards: { description: Also draw certificate cards with site/scripts/certificate-cards.tsx, type: boolean, default: false }
 permissions:
   contents: read
 env:
@@ -31,6 +32,11 @@ jobs:
           npx playwright-core install chromium
       - working-directory: city
         run: node site/scripts/postcard.mjs $GITHUB_WORKSPACE/out $PRS
+      - if: inputs.cards
+        working-directory: city/site
+        run: |
+          mkdir -p public/postcards && cp $GITHUB_WORKSPACE/out/*.jpg public/postcards/ || true
+          npx --yes tsx scripts/certificate-cards.tsx $GITHUB_WORKSPACE/out/cards
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: { name: postcards, path: out, retention-days: 3 }
