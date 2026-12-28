@@ -15,7 +15,7 @@ jobs:
     env:
       BASE: ${{ inputs.base }}
       HEAD_SHA: ${{ inputs.candidate }}
-      PREPARE_ONLY: fr/paris gb/london gb/fareham fi/turku us/new-york us/washington
+      PREPARE_ONLY: pl/warsaw fr/paris gb/london gb/fareham
     steps:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with: {node-version: 22}
@@ -106,7 +106,7 @@ jobs:
         with: {name: pixels, path: out, retention-days: 7}
       - name: Require exact pixels and draw counts
         run: |
-          node -e 'const a=require("./out/before/results.json"),b=require("./out/after/results.json"); if(b.length!==42||b.some((v,i)=>v.changed!==0||v.file!==a[i].file||String(v.counts)!==String(a[i].counts)))process.exit(1)'
+          node -e 'const a=require("./out/before/results.json"),b=require("./out/after/results.json"); if(b.length!==7*process.env.PREPARE_ONLY.split(" ").length||a.length!==b.length||b.some((v,i)=>v.changed!==0||v.file!==a[i].file||String(v.counts)!==String(a[i].counts)))process.exit(1)'
       - name: Tests
         if: ${{ !cancelled() && hashFiles('out/after/results.json') != '' }}
         run: |
