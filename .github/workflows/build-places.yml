@@ -101,3 +101,146 @@ jobs:
           node-version: 22
       - name: Check the places exist
         run: |
+          for place in $PLACES; do
+            test -f "places/$place/place.json" || { echo "::error::$place is not in the $SIDE commit"; exit 1; }
+          done
+      - run: npm ci
+      # Never every place, which writes several GiB.
+      - run: node tool/site/scripts/frames-bundle.mjs scope
+      - run: node site/scripts/prepare.mjs
+        env:
+          PREPARE_ONLY: ${{ inputs.places }}
+      # butter.py refuses an archive over 128 MiB or 320 MiB unpacked, so places that don't fit together go in
+      # separate artifacts, each with the viewer. Upstream's manifest code, with its list of places swapped.
+      - name: Split and write manifests
+        run: |
+          cat > parts.mjs <<'EOF'
+          import { appendFileSync, readdirSync, readFileSync, statSync } from "node:fs";
+          import { deflateRawSync } from "node:zlib";
+          const { BENCHMARKS, manifest } = await import(`${process.cwd()}/tool/site/scripts/frames-bundle.mjs`);
+          const env = process.env, MiB = 1024 * 1024, limit = [120 * MiB, 300 * MiB];
+          const identity = { run: Number(env.GITHUB_RUN_ID), attempt: Number(env.GITHUB_RUN_ATTEMPT), head: env.HEAD_SHA, base: env.BASE_SHA, side: env.SIDE };
+          const walk = (path) => statSync(path).isDirectory() ? readdirSync(path).flatMap((n) => walk(`${path}/${n}`)) : [path];
+          const weigh = (paths) => paths.flatMap(walk).reduce(([zip, raw], f) => {
+            const data = readFileSync(f);
+            return [zip + deflateRawSync(data).length + 300, raw + data.length];
+          }, [0, 0]);
+          const shared = weigh(["site/public/opencities.js", "site/public/viewer", "site/public/drive"]);
+          const parts = [];
+          for (const place of env.PLACES.split(" ")) {
+            const size = weigh([`site/public/places/${place}`]);
+            let part = parts.find((p) => p.size.every((n, i) => n + size[i] <= limit[i]));
+            if (!part) parts.push(part = { places: [], size: [...shared] });
+            part.places.push(place);
+            part.size = part.size.map((n, i) => n + size[i]);
+            if (part.size.some((n, i) => n > limit[i])) throw new Error(`${place} doesn't fit in one artifact with the viewer`);
+          }
+          if (parts.length > 6) throw new Error("More than 6 parts");
+          const say = (text) => { console.log(text); appendFileSync(env.GITHUB_STEP_SUMMARY, text + "\n"); };
+          say(`### ${env.SIDE}\n\n\`${JSON.stringify(identity)}\`\n\n| Part | Places | Files | Unpacked | Zipped (estimate) |\n|---|---|---:|---:|---:|`);
+          for (const [i, part] of parts.entries()) {
+            BENCHMARKS.splice(0, BENCHMARKS.length, ...part.places);
+            const { files } = manifest(process.cwd(), `parts/${i + 1}`, identity);
+            const raw = files.reduce((n, f) => n + f.size, 0);
+            say(`| ${i + 1} | ${part.places.join(" ")} | ${files.length} | ${(raw / MiB).toFixed(1)} MiB | ${(part.size[0] / MiB).toFixed(1)} MiB |`);
+          }
+          appendFileSync(env.GITHUB_ENV, `PARTS=${parts.length}\n`);
+          EOF
+          node parts.mjs
+      - if: hashFiles('parts/1/manifest.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: frames-${{ matrix.side }}-${{ github.run_attempt }}-${{ needs.plan.outputs.label }}-${{ matrix.side == 'base' && needs.plan.outputs.base || needs.plan.outputs.head }}${{ env.PARTS != '1' && format('-part1of{0}', env.PARTS) || '' }}
+          path: parts/1
+          if-no-files-found: error
+          retention-days: 3
+      - if: hashFiles('parts/2/manifest.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: frames-${{ matrix.side }}-${{ github.run_attempt }}-${{ needs.plan.outputs.label }}-${{ matrix.side == 'base' && needs.plan.outputs.base || needs.plan.outputs.head }}-part2of${{ env.PARTS }}
+          path: parts/2
+          if-no-files-found: error
+          retention-days: 3
+      - if: hashFiles('parts/3/manifest.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: frames-${{ matrix.side }}-${{ github.run_attempt }}-${{ needs.plan.outputs.label }}-${{ matrix.side == 'base' && needs.plan.outputs.base || needs.plan.outputs.head }}-part3of${{ env.PARTS }}
+          path: parts/3
+          if-no-files-found: error
+          retention-days: 3
+      - if: hashFiles('parts/4/manifest.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: frames-${{ matrix.side }}-${{ github.run_attempt }}-${{ needs.plan.outputs.label }}-${{ matrix.side == 'base' && needs.plan.outputs.base || needs.plan.outputs.head }}-part4of${{ env.PARTS }}
+          path: parts/4
+          if-no-files-found: error
+          retention-days: 3
+      - if: hashFiles('parts/5/manifest.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: frames-${{ matrix.side }}-${{ github.run_attempt }}-${{ needs.plan.outputs.label }}-${{ matrix.side == 'base' && needs.plan.outputs.base || needs.plan.outputs.head }}-part5of${{ env.PARTS }}
+          path: parts/5
+          if-no-files-found: error
+          retention-days: 3
+      - if: hashFiles('parts/6/manifest.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: frames-${{ matrix.side }}-${{ github.run_attempt }}-${{ needs.plan.outputs.label }}-${{ matrix.side == 'base' && needs.plan.outputs.base || needs.plan.outputs.head }}-part6of${{ env.PARTS }}
+          path: parts/6
+          if-no-files-found: error
+          retention-days: 3
+
+  # Unpacks every artifact with upstream's butter.py, changing only its list of places.
+  verify:
+    needs: [plan, bundle]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: ${{ env.UPSTREAM }}
+          ref: ${{ needs.plan.outputs.tool }}
+          path: tool
+          sparse-checkout: site/scripts
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: frames-*
+          path: got
+      - name: Check with butter.py
+        shell: bash # pipefail
+        env:
+          HEAD_SHA: ${{ needs.plan.outputs.head }}
+          BASE_SHA: ${{ needs.plan.outputs.base }}
+          SIDES: ${{ needs.plan.outputs.sides }}
+          PLACES: ${{ inputs.places }}
+        run: |
+          cat > verify.py <<'EOF'
+          import glob, json, os, pathlib, re, subprocess, sys
+          sys.path.insert(0, "tool/site/scripts")
+          import butter
+          places = os.environ["PLACES"].split(" ")
+          old = "(?:fr/paris|gb/london|gb/fareham)"
+          pattern = butter.ASSET.pattern
+          assert old in pattern
+          seen = {}
+          for i, found in enumerate(sorted(glob.glob("got/**/manifest.json", recursive=True))):
+              folder = os.path.dirname(found)
+              data = json.load(open(found))
+              side = data["side"]
+              held = [p for p in places if any(f["path"] == f"site/public/places/{p}/place.json" for f in data["files"])]
+              butter.ASSET = re.compile(pattern.replace(old, "(?:" + "|".join(held) + ")"), re.ASCII)
+              butter.PLACES = tuple(held)
+              archive = pathlib.Path(f"{i}.zip").resolve()
+              subprocess.run(["zip", "-q", "-r", "-D", str(archive), "."], cwd=folder, check=True)
+              identity = dict(run=int(os.environ["GITHUB_RUN_ID"]), attempt=int(os.environ["GITHUB_RUN_ATTEMPT"]),
+                              head=os.environ["HEAD_SHA"], base=os.environ["BASE_SHA"], side=side)
+              butter.unpack(archive, pathlib.Path("unpacked", str(i)), identity)
+              size = archive.stat().st_size
+              assert size <= 128 * butter.MB, "over butter's download limit"
+              seen.setdefault(side, []).extend(held)
+              print(f"- {side} [{' '.join(held)}]: butter.py unpack passed ({size / butter.MB:.1f} MiB zipped)")
+          assert set(seen) == set(json.loads(os.environ["SIDES"])), seen
+          assert all(sorted(v) == sorted(places) for v in seen.values()), seen
+          EOF
+          python3 verify.py | tee -a "$GITHUB_STEP_SUMMARY"
