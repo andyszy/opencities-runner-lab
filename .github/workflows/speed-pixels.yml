@@ -9,7 +9,7 @@ permissions:
 concurrency: speed-pixels
 jobs:
   compare:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 70
     env:
       BASE: ${{ inputs.base }}
@@ -50,6 +50,11 @@ jobs:
               const page = await open(SIZE, "/blank.html");
               await page.evaluate(install);
               await page.evaluate(mount, place);
+              console.log(place, await page.evaluate(() => {
+                const g = document.querySelector("#city canvas").getContext("webgl2");
+                const debug = g.getExtension("WEBGL_debug_renderer_info");
+                return g.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : g.RENDERER);
+              }));
               for (const [name, light, pose] of [
                 ["opening","afternoon",{}], ["above","afternoon",{distance:2300,rise:1.35}],
                 ["across","afternoon",{distance:600,rise:.3,facing:45}],
