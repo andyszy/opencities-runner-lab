@@ -61,7 +61,7 @@ for (const place of places) {
       if (info.box && process.env.FRAME) {
         // Fit the whole box in view, then search for a pose that sees most of the landmark: higher first for low ones, closer, then a small turn.
         const [lo, hi, w, d] = info.box, h = hi - lo, r = 0.5 * Math.hypot(w, d, h);
-        const probe = async (p) => { await page.evaluate((q) => window.city.setCamera(q), p); return await page.evaluate((id) => window.city.seenOf(id), lm.id); };
+        const probe = async (p) => { await page.evaluate((q) => window.city.setCamera(q), p); return await page.evaluate((id) => window.city.framingOf(id), lm.id); };
         const first = { at: info.spot, facing, rise: 0.3, distance: 200, height: lo + h * 0.45 };
         await page.evaluate((p) => window.city.setCamera(p), first); await page.waitForTimeout(300); await quiet(15000);
         const s0 = await probe(first), half = Math.atan(Math.tan(((s0?.fov ?? 45) * Math.PI) / 360) * Math.min(1, s0?.aspect ?? 1.6));
