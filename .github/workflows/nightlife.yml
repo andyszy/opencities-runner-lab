@@ -1,0 +1,68 @@
+name: Nightlife pictures
+# Pictures of a lively street at night, from eye height. Reads only, no secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      sha: { description: The full SHA, type: string, required: true }
+      source: { description: "upstream, or a branch of andyszy/opencities", type: string, default: avenue-of-youth-night, required: true }
+      places: { description: Places separated by spaces, type: string, default: kr/seoul, required: true }
+      only: { description: "Only these shots (spaces). Empty takes all", type: string }
+      test: { description: Also run the checks, type: boolean, default: false }
+permissions:
+  contents: read
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: { SHA: "${{ inputs.sha }}", SOURCE: "${{ inputs.source }}", PLACES: "${{ inputs.places }}", ONLY: "${{ inputs.only }}" }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { path: lab, persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Get the code at its exact SHA
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE" =~ ^[a-z0-9-]+$ && "$PLACES" =~ ^[a-z0-9/\ -]+$ ]]
+          git init -q -b main city && cd city
+          if [ "$SOURCE" = upstream ]; then from=william-wei-zhu/opencities ref=main; else from=andyszy/opencities ref="refs/heads/$SOURCE"; fi
+          git remote add up "https://github.com/$from.git"
+          git fetch -q --depth 50 up "$ref"
+          git checkout -q "$SHA"
+          [ "$(git rev-parse HEAD)" = "$SHA" ]
+      - working-directory: city
+        run: |
+          sudo apt-get install -y -q fonts-noto-cjk > /dev/null
+          npm ci --no-audit --no-fund
+          npx playwright-core install chromium
+          mkdir -p site/public/avatars/clips
+          for item in a clips/idle clips/run clips/jump; do curl --retry 2 -fsSL "https://opencities.dev/avatars/$item.glb" -o "site/public/avatars/$item.glb"; done
+      - name: Prepare the places
+        working-directory: city
+        run: |
+          node ../lab/nightlife/patch.mjs
+          PREPARE_ONLY="$PLACES" node site/scripts/prepare.mjs
+      - name: Take the pictures
+        working-directory: city
+        run: |
+          cp ../lab/nightlife/shoot.mjs site/scripts/
+          node site/scripts/shoot.mjs "$PWD" "$GITHUB_WORKSPACE/out" ../lab/nightlife/shots.json $PLACES
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: nightlife, path: out, retention-days: 7 }
+  checks:
+    if: inputs.test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: { SHA: "${{ inputs.sha }}", SOURCE: "${{ inputs.source }}" }
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE" =~ ^[a-z0-9-]+$ ]]
+          git init -q -b main city && cd city
+          git remote add up https://github.com/andyszy/opencities.git
+          git fetch -q --depth 50 up "refs/heads/$SOURCE" && git checkout -q "$SHA"
+          npm ci --no-audit --no-fund
+      - { run: npm run typecheck -w site, working-directory: city, if: always() }
+      - { run: npm run check, working-directory: city, if: always() }
+      - { run: npm test, working-directory: city, if: always() }
