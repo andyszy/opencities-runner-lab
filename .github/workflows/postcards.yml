@@ -1,0 +1,36 @@
+name: Postcards
+# A spike for certificate pictures: postcards of merged pull requests, taken against the live site.
+# It runs only andyszy/opencities at a given commit, which reads files from GitHub and the live site. No secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      sha: { description: Full commit of andyszy/opencities with site/scripts/postcard.mjs, type: string, required: true }
+      prs: { description: Merged pull request numbers, type: string, required: true }
+      site: { description: Site to picture, type: string, default: "https://opencities.dev" }
+permissions:
+  contents: read
+env:
+  SHA: ${{ inputs.sha }}
+  PRS: ${{ inputs.prs }}
+  SITE: ${{ inputs.site }}
+jobs:
+  postcards:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Get the code
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          git clone -q --filter=blob:none --no-checkout https://github.com/andyszy/opencities.git city
+          cd city && git fetch -q origin "$SHA" && git checkout -q "$SHA"
+      - working-directory: city
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright-core install chromium
+      - working-directory: city
+        run: node site/scripts/postcard.mjs $GITHUB_WORKSPACE/out $PRS
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: postcards, path: out, retention-days: 3 }
