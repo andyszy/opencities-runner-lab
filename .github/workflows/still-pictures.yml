@@ -1,0 +1,63 @@
+name: Still pictures
+# Tries the picture step of william-wei-zhu/opencities#805 in a real browser, also when that browser fails. It runs code
+# from a pull request, so it gets no secrets and may only read. Treat its artifacts as untrusted.
+on:
+  workflow_dispatch:
+    inputs:
+      on: { description: Computer, type: choice, options: [linux, mac], default: linux, required: true }
+      sha: { description: The full SHA to try, type: string, required: true }
+      source: { description: "Where it is: pull (pull request 805), or a branch of andyszy/opencities", type: string, default: pull, required: true }
+      old: { description: Upstream commit whose picture code to compare with, type: string, required: true }
+      cases: { description: Cases to run. Empty runs all, type: string }
+permissions:
+  contents: read
+concurrency: { group: "still-pictures-${{ inputs.on }}" }
+env:
+  SHA: ${{ inputs.sha }}
+  SOURCE: ${{ inputs.source }}
+  OLD: ${{ inputs.old }}
+  CASES: ${{ inputs.cases }}
+  KIND: ${{ inputs.on }}
+jobs:
+  pictures:
+    runs-on: ${{ inputs.on == 'mac' && 'macos-15' || 'ubuntu-latest' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { path: lab, persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Get the code at its exact SHA
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ && "$OLD" =~ ^[0-9a-f]{40}$ && "$SOURCE" =~ ^[a-z0-9-]+$ ]]
+          git init -q -b main city && cd city
+          if [ "$SOURCE" = pull ]; then from=william-wei-zhu/opencities ref=refs/pull/805/head; else from=andyszy/opencities ref="refs/heads/$SOURCE"; fi
+          git remote add up "https://github.com/$from.git" && git config remote.up.promisor true && git config remote.up.partialclonefilter blob:none
+          git fetch -q --depth 1 --filter=blob:none up "$ref"
+          [ "$(git rev-parse FETCH_HEAD)" = "$SHA" ]
+          git checkout -q -B main FETCH_HEAD
+          curl -fsSL "https://raw.githubusercontent.com/william-wei-zhu/opencities/$OLD/site/scripts/pull-request.mjs" > site/scripts/old-pull-request.mjs
+          diff site/scripts/old-pull-request.mjs site/scripts/pull-request.mjs | head -5 || true
+      - working-directory: city
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright-core install chromium
+      - name: Build the site with two places
+        working-directory: city/site
+        env: { PREPARE_ONLY: ca/torbay nl/amsterdam }
+        run: |
+          node scripts/prepare.mjs
+          node scripts/merged.mjs
+          npx next build
+      - name: Take the pictures
+        working-directory: city/site
+        run: |
+          npx next start -p 3517 > ../site.log 2>&1 &
+          for i in $(seq 60); do curl -fsS -o /dev/null http://localhost:3517/torbay && break; sleep 1; done
+          curl -fsS -o /dev/null http://localhost:3517/places/ca/torbay/place.json
+          node ../../lab/still-pictures/run.mjs "$GITHUB_WORKSPACE/city" "$GITHUB_WORKSPACE/out" $CASES
+      - if: always()
+        run: tail -20 city/site.log || true
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: "still-pictures-${{ inputs.on }}", path: out, retention-days: 3 }
