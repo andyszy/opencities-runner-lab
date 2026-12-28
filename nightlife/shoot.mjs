@@ -24,7 +24,7 @@ for (const place of places) for (variant of all[place].variants) {
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 800 }, reducedMotion: "reduce" }), page = await ctx.newPage(), tag = `${place.replace("/", "_")}-${variant}`;
   page.setDefaultTimeout(300000);
   let busy = 0, last = Date.now();
-  page.on("request", () => { busy++; last = Date.now(); }); for (const e of ["requestfinished", "requestfailed"]) page.on(e, () => { busy--; last = Date.now(); });
+  page.on("request", () => { busy++; last = Date.now(); }); page.on("response", (r) => { if (globalThis.walkingNow) console.log("got", r.status(), r.headers()["content-type"], r.url().slice(-60)); }); for (const e of ["requestfinished", "requestfailed"]) page.on(e, () => { busy--; last = Date.now(); });
   page.on("pageerror", (e) => console.log(tag, "pageerror", e.message)); page.on("console", (m) => { if (["error", "warning"].includes(m.type())) console.log(tag, m.type(), m.text().slice(0, 1500)); });
   const quiet = async (max = 60000) => { const t = Date.now(); while (Date.now() - t < max) { if (busy <= 0 && Date.now() - last > 2500) break; await page.waitForTimeout(300); } const n = await page.evaluate(() => globalThis.labFrames ?? 0); for (let i = 0; i < 60 && (await page.evaluate(() => globalThis.labFrames ?? 0)) < n + 4; i++) await page.waitForTimeout(400); };
   await page.goto(`${site}/blank.html`);
@@ -33,7 +33,7 @@ for (const place of places) for (variant of all[place].variants) {
   let walking = false;
   for (const s of shots) {
     await page.evaluate((t) => window.city.time(t), s.time ?? "night");
-    if (s.walk && !walking) { console.log(tag, "walk", await page.evaluate(async ([at, facing]) => Boolean(await window.city.explore("/avatars", "a", at, facing)), [s.walk, s.facing])); walking = true; await page.waitForTimeout(15000); }
+    if (s.walk && !walking) { globalThis.walkingNow = true; console.log(tag, "walk", await page.evaluate(async ([at, facing]) => await window.city.explore("/avatars", "a", at, facing).then((x) => `ok ${Boolean(x)}`, (e) => String(e.stack)), [s.walk, s.facing])); walking = true; globalThis.walkingNow = false; await page.waitForTimeout(15000); }
     if (s.eye) await page.evaluate(([[x, y, up], [a, b, high], fov]) => { const foot = globalThis.labLook[1] - 1.4; globalThis.labEye = { at: [x, foot + up, -y], to: [a, foot + high, -b], fov }; }, [s.eye, s.to, s.fov ?? 62]);
     else await page.evaluate((c) => { globalThis.labEye = null; window.city.setCamera(c); }, s.camera);
     await page.waitForTimeout(6000); await quiet();
