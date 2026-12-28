@@ -1,0 +1,102 @@
+name: Speed pixels
+on:
+  workflow_dispatch:
+    inputs:
+      base: {type: string, required: true}
+      candidate: {type: string, required: true}
+permissions:
+  contents: read
+concurrency: speed-pixels
+jobs:
+  compare:
+    runs-on: macos-15
+    timeout-minutes: 70
+    env:
+      BASE: ${{ inputs.base }}
+      HEAD_SHA: ${{ inputs.candidate }}
+      PREPARE_ONLY: fr/paris gb/london gb/fareham fi/turku us/new-york us/washington
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: 22}
+      - name: Get exact revisions and assets
+        run: |
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git init -q
+          git fetch -q --depth=1 https://github.com/william-wei-zhu/opencities.git "$BASE"
+          git checkout -q --detach "$BASE"
+          git fetch -q --depth=1 https://github.com/andyszy/opencities.git "$HEAD_SHA"
+          git diff --stat "$BASE" "$HEAD_SHA"
+          git diff --exit-code "$BASE" "$HEAD_SHA" -- package-lock.json site/scripts
+          npm ci --no-audit --no-fund
+          npx playwright-core install chromium
+          mkdir -p site/public/avatars/clips
+          for item in a clips/idle clips/run clips/jump; do
+            curl --retry 2 -fsSL "https://opencities.dev/avatars/$item.glb" -o "site/public/avatars/$item.glb"
+          done
+      - name: Add fixed poses to the runner copy of shots.mjs
+        run: |
+          sed -i '' 's/window.__proof = {/window.city = city; window.__proof = {/' site/scripts/frame-proof.mjs
+          sed -i '' '/^if (process.argv\[3\] === "home")/,$d' site/scripts/shots.mjs
+          sed -i '' 's/site + path/`http:\/\/127.0.0.1:${server.address().port}` + path/' site/scripts/shots.mjs
+          cat >> site/scripts/shots.mjs <<'JS'
+          import { serve } from "./frames.mjs";
+          import { install, mount, differ, SIZE } from "./frame-proof.mjs";
+          import sharp from "sharp";
+          import { writeFileSync } from "node:fs";
+          const server = await serve(process.cwd()), report = [];
+          const rgb = file => sharp(file).removeAlpha().raw().toBuffer();
+          try {
+            for (const place of process.env.PREPARE_ONLY.split(" ")) {
+              const page = await open(SIZE, "/blank.html");
+              await page.evaluate(install);
+              await page.evaluate(mount, place);
+              for (const [name, light, pose] of [
+                ["opening","afternoon",{}], ["above","afternoon",{distance:2300,rise:1.35}],
+                ["across","afternoon",{distance:600,rise:.3,facing:45}],
+                ["sunset","sunset",{}], ["night","night",{}], ["street","afternoon",{}], ["street-night","night",{}]
+              ]) {
+                await page.evaluate(async ({name,light,pose}) => {
+                  window.city.time(light);
+                  if (name === "street" && !await window.city.explore("/avatars","a")) throw Error("No street");
+                  window.__proof.pose(pose, 100);
+                }, {name,light,pose});
+                await page.waitForTimeout(1500);
+                const counts = await page.evaluate(p => { window.__proof.pose(p, 40); return window.__proof.repaint(); }, pose);
+                const file = `${place.split("/")[1]}-${name}.png`;
+                const png = await page.screenshot({path:`${out}/${file}`});
+                const data = await rgb(png);
+                if (data.length !== SIZE.width*SIZE.height*3 || new Set(data).size < 16) throw Error(`Invalid ${file}`);
+                const changed = out.endsWith("after") ? differ(await rgb(`out/before/${file}`),data) : null;
+                console.log(file, counts, changed);
+                report.push({file,counts,changed});
+                writeFileSync(`${out}/results.json`, JSON.stringify(report,null,2));
+              }
+              await page.context().close();
+            }
+            if (problems.length) throw Error(problems.join("\n"));
+          } finally { await browser.close(); server.close(); }
+          JS
+          node --check site/scripts/shots.mjs
+      - name: Capture both on one Mac
+        run: |
+          for side in before after; do
+            if [ "$side" = after ]; then git checkout -q --detach "$HEAD_SHA"; fi
+            git rev-parse HEAD
+            npm run prepare-data -w site
+            node site/scripts/shots.mjs "out/$side"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with: {name: pixels, path: out, retention-days: 7}
+      - name: Require exact pixels and draw counts
+        run: |
+          node -e 'const a=require("./out/before/results.json"),b=require("./out/after/results.json"); if(b.length!==42||b.some((v,i)=>v.changed!==0||v.file!==a[i].file||String(v.counts)!==String(a[i].counts)))process.exit(1)'
+      - name: Tests
+        if: ${{ !cancelled() && hashFiles('out/after/results.json') != '' }}
+        run: |
+          set -o pipefail
+          npm test > "$RUNNER_TEMP/tests.log" 2>&1 || { tail -100 "$RUNNER_TEMP/tests.log"; exit 1; }
+          grep -E '# (tests|pass|fail)' "$RUNNER_TEMP/tests.log"
+          npm run typecheck -w site
+          npm run check | tail -6
+          npm run neighbors | tail -6
