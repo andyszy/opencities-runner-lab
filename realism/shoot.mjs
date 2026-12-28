@@ -6,6 +6,8 @@ import { extname, join, normalize, dirname } from "node:path";
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+// Poses to take again exactly, from an earlier run: {"place/id": [{facing, pose}]}, so before and after share one camera.
+const fixedPoses = process.env.POSES ? JSON.parse(readFileSync(process.env.POSES, "utf8")) : {};
 
 const [root, out, ...places] = process.argv.slice(2);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -56,9 +58,11 @@ for (const place of places) {
     const info = await page.evaluate((id) => ({ spot: window.city.spotOf(id), box: window.city.boxOf?.(id) ?? null }), lm.id);
     if (!info.spot) { console.log(place, lm.id, "no spot"); meta.push({ ...lm, missing: true }); continue; }
     const views = [];
-    for (const facing of lm.facings ?? [0, 90, 180, 270]) {
+    for (const facing of fixedPoses[`${place}/${lm.id}`]?.map((v) => v.facing) ?? lm.facings ?? [0, 90, 180, 270]) {
       let pose;
-      if (info.box && process.env.FRAME) {
+      const fixed = fixedPoses[`${place}/${lm.id}`]?.find((v) => v.facing === facing)?.pose;
+      if (fixed) pose = fixed;
+      else if (info.box && process.env.FRAME) {
         // Fit the whole box in view, then search for a pose that sees most of the landmark: higher first for low ones, closer, then a small turn.
         const [lo, hi, w, d] = info.box, h = hi - lo, r = 0.5 * Math.hypot(w, d, h);
         const probe = async (p) => { await page.evaluate((q) => window.city.setCamera(q), p); return await page.evaluate((id) => window.city.framingOf(id), lm.id); };

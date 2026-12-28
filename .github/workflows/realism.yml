@@ -11,6 +11,7 @@ on:
       name: { description: Artifact name, type: string, default: realism }
       pose: { description: "Camera rise,min distance for buildings (default 0.09,130)", type: string }
       frame: { description: "Set to 1 to search for a pose that frames the whole landmark", type: string }
+      poses: { description: "Name of a JSON file in realism/ with exact poses to take again", type: string }
       check: { description: "Run npm run check on these places/<country>/<place> first (spaces)", type: string }
 permissions:
   contents: read
@@ -39,6 +40,7 @@ jobs:
       PLAIN: ${{ inputs.plain }}
       POSE: ${{ inputs.pose }}
       FRAME: ${{ inputs.frame }}
+      POSES_FILE: ${{ inputs.poses }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { path: lab, persist-credentials: false }
@@ -89,6 +91,7 @@ jobs:
         working-directory: city
         run: |
           cp ../lab/realism/shoot.mjs ../lab/realism/landmarks.json site/scripts/
+          if [ -n "$POSES_FILE" ]; then [[ "$POSES_FILE" =~ ^[a-z0-9-]+\.json$ ]]; export POSES="$PWD/../lab/realism/$POSES_FILE"; fi
           node site/scripts/shoot.mjs "$PWD" "$GITHUB_WORKSPACE/out" $PLACES
       - id: n
         run: echo "n=$(echo "$PLACES" | tr ' /' '-_')" >> "$GITHUB_OUTPUT"
