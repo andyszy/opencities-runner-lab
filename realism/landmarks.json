@@ -3,639 +3,1169 @@
   "place": "fr/paris",
   "placeName": "Paris",
   "id": "w5013364",
-  "name": "Eiffel Tower"
+  "name": "Eiffel Tower",
+  "facings": [
+   270,
+   315,
+   0
+  ]
  },
  {
   "place": "fr/paris",
   "placeName": "Paris",
   "id": "r3262297",
-  "name": "Louvre Palace"
+  "name": "Louvre Palace",
+  "facings": [
+   225,
+   270,
+   315
+  ]
  },
  {
   "place": "fr/paris",
   "placeName": "Paris",
   "id": "w201611261",
-  "name": "Notre-Dame"
+  "name": "Notre-Dame",
+  "facings": [
+   0,
+   45,
+   90
+  ]
  },
  {
   "place": "fr/paris",
   "placeName": "Paris",
   "id": "w226413508",
-  "name": "Arc de Triomphe"
+  "name": "Arc de Triomphe",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "fr/paris",
   "placeName": "Paris",
   "id": "w23762981",
-  "name": "Sacré-Cœur"
+  "name": "Sacr\u00e9-C\u0153ur",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "gb/london",
   "placeName": "London",
   "id": "w123557148",
-  "name": "Big Ben"
+  "name": "Big Ben",
+  "facings": [
+   45,
+   90,
+   135
+  ]
  },
  {
   "place": "gb/london",
   "placeName": "London",
   "id": "w367652787",
   "name": "Tower Bridge",
-  "wikidata": "Q83125"
+  "wikidata": "Q83125",
+  "facings": [
+   45,
+   90,
+   135
+  ]
  },
  {
   "place": "gb/london",
   "placeName": "London",
   "id": "w369135772",
-  "name": "Tower of London"
+  "name": "Tower of London",
+  "facings": [
+   0,
+   45,
+   90
+  ]
  },
  {
   "place": "gb/london",
   "placeName": "London",
   "id": "w204068874",
-  "name": "London Eye"
+  "name": "London Eye",
+  "facings": [
+   45,
+   90,
+   135
+  ]
  },
  {
   "place": "gb/london",
   "placeName": "London",
   "id": "r5208404",
-  "name": "Buckingham Palace"
+  "name": "Buckingham Palace",
+  "facings": [
+   45,
+   90,
+   135
+  ]
  },
  {
   "place": "us/new-york",
   "placeName": "New York",
   "id": "w32965412",
-  "name": "Statue of Liberty"
+  "name": "Statue of Liberty",
+  "facings": [
+   270,
+   315,
+   0
+  ]
  },
  {
   "place": "us/new-york",
   "placeName": "New York",
   "id": "w34633854",
-  "name": "Empire State Building"
+  "name": "Empire State Building",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "us/new-york",
   "placeName": "New York",
   "id": "w375157262",
   "name": "Brooklyn Bridge",
-  "wikidata": "Q125006"
+  "wikidata": "Q125006",
+  "facings": [
+   270,
+   315,
+   0
+  ]
  },
  {
   "place": "us/new-york",
   "placeName": "New York",
   "id": "w42500770",
-  "name": "Chrysler Building"
+  "name": "Chrysler Building",
+  "facings": [
+   270,
+   315,
+   0
+  ]
  },
  {
   "place": "us/new-york",
   "placeName": "New York",
   "id": "w713565776",
-  "name": "One World Trade Center"
+  "name": "One World Trade Center",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "jp/tokyo",
   "placeName": "Tokyo",
   "id": "r4247312",
-  "name": "Tokyo Tower"
+  "name": "Tokyo Tower",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "jp/tokyo",
   "placeName": "Tokyo",
   "id": "w288269147",
   "name": "Tokyo Skytree",
-  "wikidata": "Q57965"
+  "wikidata": "Q57965",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "jp/tokyo",
   "placeName": "Tokyo",
   "id": "w91008673",
-  "name": "Sensō-ji",
-  "wikidata": "Q615183"
+  "name": "Sens\u014d-ji",
+  "wikidata": "Q615183",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "jp/tokyo",
   "placeName": "Tokyo",
   "id": "r4856156",
   "name": "Tokyo Station",
-  "wikidata": "Q283196"
+  "wikidata": "Q283196",
+  "facings": [
+   45,
+   90,
+   135
+  ]
  },
  {
   "place": "jp/tokyo",
   "placeName": "Tokyo",
   "id": "w617560918",
-  "name": "Shibuya Scramble Square"
+  "name": "Shibuya Scramble Square",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "hk/hong-kong",
   "placeName": "Hong Kong",
   "id": "w25604760",
-  "name": "Bank of China Tower"
+  "name": "Bank of China Tower",
+  "facings": [
+   135,
+   180,
+   225
+  ]
  },
  {
   "place": "hk/hong-kong",
   "placeName": "Hong Kong",
   "id": "w25590249",
-  "name": "International Commerce Centre"
+  "name": "International Commerce Centre",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "hk/hong-kong",
   "placeName": "Hong Kong",
   "id": "w25589595",
   "name": "Two International Finance Centre",
-  "wikidata": "Q14226100"
+  "wikidata": "Q14226100",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "hk/hong-kong",
   "placeName": "Hong Kong",
   "id": "w143716612",
-  "name": "Peak Tower"
+  "name": "Peak Tower",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "hk/hong-kong",
   "placeName": "Hong Kong",
   "id": "w37664321",
-  "name": "Tsim Sha Tsui Clock Tower"
+  "name": "Tsim Sha Tsui Clock Tower",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "au/sydney",
   "placeName": "Sydney",
   "id": "r9596872",
-  "name": "Sydney Opera House"
+  "name": "Sydney Opera House",
+  "facings": [
+   90,
+   135,
+   180
+  ]
  },
  {
   "place": "au/sydney",
   "placeName": "Sydney",
   "id": "r3178788",
   "name": "Sydney Harbour Bridge",
-  "wikidata": "Q54495"
+  "wikidata": "Q54495",
+  "facings": [
+   90,
+   135,
+   180
+  ]
  },
  {
   "place": "au/sydney",
   "placeName": "Sydney",
   "id": "w214485654",
-  "name": "Sydney Tower"
+  "name": "Sydney Tower",
+  "facings": [
+   180,
+   225,
+   270
+  ]
  },
  {
   "place": "au/sydney",
   "placeName": "Sydney",
   "id": "w40717424",
-  "name": "Queen Victoria Building"
+  "name": "Queen Victoria Building",
+  "facings": [
+   135,
+   180,
+   225
+  ]
  },
  {
   "place": "au/sydney",
   "placeName": "Sydney",
   "id": "w16749128",
-  "name": "St Mary's Cathedral"
+  "name": "St Mary's Cathedral",
+  "facings": [
+   45,
+   90,
+   135
+  ]
  },
  {
   "place": "us/las-vegas",
   "placeName": "Las Vegas",
   "id": "w976405284",
-  "name": "Sphere"
+  "name": "Sphere",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "us/las-vegas",
   "placeName": "Las Vegas",
   "id": "w25723909",
-  "name": "Bellagio"
+  "name": "Bellagio",
+  "facings": [
+   180,
+   225,
+   270
+  ]
  },
  {
   "place": "us/las-vegas",
   "placeName": "Las Vegas",
   "id": "w27858544",
-  "name": "Luxor"
+  "name": "Luxor",
+  "facings": [
+   135,
+   180,
+   225
+  ]
  },
  {
   "place": "us/las-vegas",
   "placeName": "Las Vegas",
   "id": "w135457469",
   "name": "Stratosphere Tower",
-  "wikidata": "Q10374288"
+  "wikidata": "Q10374288",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "us/las-vegas",
   "placeName": "Las Vegas",
   "id": "w206147646",
   "name": "Fremont Street Experience",
-  "wikidata": "Q1368842"
+  "wikidata": "Q1368842",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "pl/warsaw",
   "placeName": "Warsaw",
   "id": "r1319250",
-  "name": "Palace of Culture and Science"
+  "name": "Palace of Culture and Science",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "pl/warsaw",
   "placeName": "Warsaw",
   "id": "r64436",
-  "name": "Royal Castle"
+  "name": "Royal Castle",
+  "facings": [
+   45,
+   90,
+   135
+  ]
  },
  {
   "place": "pl/warsaw",
   "placeName": "Warsaw",
   "id": "w1325609735",
-  "name": "Palace on the Isle"
+  "name": "Palace on the Isle",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "pl/warsaw",
   "placeName": "Warsaw",
   "id": "w186141946",
-  "name": "POLIN Museum"
+  "name": "POLIN Museum",
+  "facings": [
+   45,
+   90,
+   135
+  ]
  },
  {
   "place": "pl/warsaw",
   "placeName": "Warsaw",
   "id": "w504034835",
-  "name": "Copernicus Science Centre"
+  "name": "Copernicus Science Centre",
+  "facings": [
+   180,
+   225,
+   270
+  ]
  },
  {
   "place": "fi/turku",
   "placeName": "Turku",
   "id": "w437169589",
   "name": "Turku Cathedral",
-  "wikidata": "Q1187606"
+  "wikidata": "Q1187606",
+  "facings": [
+   45,
+   90,
+   135
+  ]
  },
  {
   "place": "fi/turku",
   "placeName": "Turku",
   "id": "r11290149",
   "name": "Turku Castle",
-  "wikidata": "Q136893"
+  "wikidata": "Q136893",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "fi/turku",
   "placeName": "Turku",
   "id": "w178299341",
   "name": "Suomen Joutsen",
-  "wikidata": "Q918929"
+  "wikidata": "Q918929",
+  "facings": [
+   225,
+   270,
+   315
+  ]
  },
  {
   "place": "fi/turku",
   "placeName": "Turku",
   "id": "w26491362",
   "name": "Turku Art Museum",
-  "wikidata": "Q4502138"
+  "wikidata": "Q4502138",
+  "facings": [
+   270,
+   315,
+   0
+  ]
  },
  {
   "place": "fi/turku",
   "placeName": "Turku",
   "id": "w9166246",
   "name": "Turku Market Hall",
-  "wikidata": "Q10726161"
+  "wikidata": "Q10726161",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "us/honolulu",
   "placeName": "Honolulu",
   "id": "w38547440",
   "name": "Diamond Head",
-  "wikidata": "Q944686"
+  "wikidata": "Q944686",
+  "facings": [
+   90,
+   135,
+   180
+  ]
  },
  {
   "place": "us/honolulu",
   "placeName": "Honolulu",
   "id": "w67136074",
-  "name": "ʻIolani Palace"
+  "name": "\u02bbIolani Palace",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "us/honolulu",
   "placeName": "Honolulu",
   "id": "w61759072",
-  "name": "Royal Hawaiian Hotel"
+  "name": "Royal Hawaiian Hotel",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "us/honolulu",
   "placeName": "Honolulu",
   "id": "w61956192",
-  "name": "Aloha Tower"
+  "name": "Aloha Tower",
+  "facings": [
+   135,
+   180,
+   225
+  ]
  },
  {
   "place": "us/honolulu",
   "placeName": "Honolulu",
   "id": "w832411386",
   "name": "Bishop Museum",
-  "wikidata": "Q826520"
+  "wikidata": "Q826520",
+  "facings": [
+   180,
+   225,
+   270
+  ]
  },
  {
   "place": "de/dillenburg",
   "placeName": "Dillenburg",
   "id": "w26166672",
-  "name": "Wilhelmsturm"
+  "name": "Wilhelmsturm",
+  "facings": [
+   180,
+   225,
+   270
+  ]
  },
  {
   "place": "de/dillenburg",
   "placeName": "Dillenburg",
   "id": "w209860406",
-  "name": "Dillenburg Town Church"
+  "name": "Dillenburg Town Church",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "de/dillenburg",
   "placeName": "Dillenburg",
   "id": "w786147713",
-  "name": "Old Town Hall"
+  "name": "Old Town Hall",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "de/dillenburg",
   "placeName": "Dillenburg",
   "id": "w27232015",
-  "name": "Villa Grün"
+  "name": "Villa Gr\u00fcn",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "de/dillenburg",
   "placeName": "Dillenburg",
   "id": "w98492122",
-  "name": "Orangery"
+  "name": "Orangery",
+  "facings": [
+   0,
+   45,
+   90
+  ]
  },
  {
   "place": "gb/lewes",
   "placeName": "Lewes",
   "id": "w256167880",
-  "name": "Lewes Castle"
+  "name": "Lewes Castle",
+  "facings": [
+   270,
+   315,
+   0
+  ]
  },
  {
   "place": "gb/lewes",
   "placeName": "Lewes",
   "id": "w341608491",
   "name": "Anne of Cleves House",
-  "wikidata": "Q4768922"
+  "wikidata": "Q4768922",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "gb/lewes",
   "placeName": "Lewes",
   "id": "w445454500",
   "name": "Harvey's Brewery",
-  "wikidata": "Q5677759"
+  "wikidata": "Q5677759",
+  "facings": [
+   45,
+   90,
+   135
+  ]
  },
  {
   "place": "gb/lewes",
   "placeName": "Lewes",
   "id": "w224754523",
   "name": "Southover Grange",
-  "wikidata": "Q17555676"
+  "wikidata": "Q17555676",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "gb/lewes",
   "placeName": "Lewes",
   "id": "w445500399",
   "name": "Barbican House Museum",
-  "wikidata": "Q17555587"
+  "wikidata": "Q17555587",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "se/visby",
   "placeName": "Visby",
   "id": "w471666622",
   "name": "Visby City Wall",
-  "wikidata": "Q1474383"
+  "wikidata": "Q1474383",
+  "facings": [
+   45,
+   90,
+   135
+  ]
  },
  {
   "place": "se/visby",
   "placeName": "Visby",
   "id": "w127396508",
-  "name": "Visby Cathedral"
+  "name": "Visby Cathedral",
+  "facings": [
+   270,
+   315,
+   0
+  ]
  },
  {
   "place": "se/visby",
   "placeName": "Visby",
   "id": "w227838338",
   "name": "Sankta Karin",
-  "wikidata": "Q2319831"
+  "wikidata": "Q2319831",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "se/visby",
   "placeName": "Visby",
   "id": "w126807117",
   "name": "Sankt Nicolai",
-  "wikidata": "Q10659417"
+  "wikidata": "Q10659417",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "se/visby",
   "placeName": "Visby",
   "id": "w455294754",
   "name": "Gotland Museum",
-  "wikidata": "Q3182302"
+  "wikidata": "Q3182302",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "us/yosemite",
   "placeName": "Yosemite",
   "id": "n6256710614",
-  "name": "El Capitan"
+  "name": "El Capitan",
+  "facings": [
+   45,
+   90,
+   135
+  ]
  },
  {
   "place": "us/yosemite",
   "placeName": "Yosemite",
   "id": "n4338669222",
-  "name": "Half Dome"
+  "name": "Half Dome",
+  "facings": [
+   45,
+   90,
+   135
+  ]
  },
  {
   "place": "us/yosemite",
   "placeName": "Yosemite",
   "id": "n2389658224",
-  "name": "Upper Yosemite Fall"
+  "name": "Upper Yosemite Fall",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "us/yosemite",
   "placeName": "Yosemite",
   "id": "n2169177764",
-  "name": "Bridalveil Fall"
+  "name": "Bridalveil Fall",
+  "facings": [
+   90,
+   135,
+   180
+  ]
  },
  {
   "place": "us/yosemite",
   "placeName": "Yosemite",
   "id": "w164025859",
-  "name": "The Ahwahnee"
+  "name": "The Ahwahnee",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "eg/giza",
   "placeName": "Giza",
   "id": "w4420397",
   "name": "Great Pyramid of Giza",
-  "wikidata": "Q37200"
+  "wikidata": "Q37200",
+  "facings": [
+   90,
+   135,
+   180
+  ]
  },
  {
   "place": "eg/giza",
   "placeName": "Giza",
   "id": "w540058405",
   "name": "Great Sphinx",
-  "wikidata": "Q130958"
+  "wikidata": "Q130958",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "eg/giza",
   "placeName": "Giza",
   "id": "w4420396",
-  "name": "Pyramid of Khafre"
+  "name": "Pyramid of Khafre",
+  "facings": [
+   180,
+   225,
+   270
+  ]
  },
  {
   "place": "eg/giza",
   "placeName": "Giza",
   "id": "r16783121",
   "name": "Grand Egyptian Museum",
-  "wikidata": "Q2583681"
+  "wikidata": "Q2583681",
+  "facings": [
+   225,
+   270,
+   315
+  ]
  },
  {
   "place": "eg/giza",
   "placeName": "Giza",
   "id": "r19540751",
   "name": "Cairo University",
-  "wikidata": "Q194445"
+  "wikidata": "Q194445",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "br/rio-de-janeiro",
   "placeName": "Rio de Janeiro",
   "id": "w273632542",
   "name": "Sugarloaf Cable Car",
-  "wikidata": "Q1134683"
+  "wikidata": "Q1134683",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "br/rio-de-janeiro",
   "placeName": "Rio de Janeiro",
   "id": "w154966398",
-  "name": "Arcos da Lapa"
+  "name": "Arcos da Lapa",
+  "facings": [
+   270,
+   315,
+   0
+  ]
  },
  {
   "place": "br/rio-de-janeiro",
   "placeName": "Rio de Janeiro",
   "id": "w107748847",
-  "name": "Theatro Municipal"
+  "name": "Theatro Municipal",
+  "facings": [
+   225,
+   270,
+   315
+  ]
  },
  {
   "place": "br/rio-de-janeiro",
   "placeName": "Rio de Janeiro",
   "id": "r22756127",
   "name": "Copacabana Palace",
-  "wikidata": "Q2637352"
+  "wikidata": "Q2637352",
+  "facings": [
+   270,
+   315,
+   0
+  ]
  },
  {
   "place": "br/rio-de-janeiro",
   "placeName": "Rio de Janeiro",
   "id": "w372720167",
-  "name": "Museum of Tomorrow"
+  "name": "Museum of Tomorrow",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "za/cape-town",
   "placeName": "Cape Town",
   "id": "w112264998",
   "name": "Table Mountain",
-  "wikidata": "Q213360"
+  "wikidata": "Q213360",
+  "facings": [
+   135,
+   180,
+   225
+  ]
  },
  {
   "place": "za/cape-town",
   "placeName": "Cape Town",
   "id": "r57263",
   "name": "Castle of Good Hope",
-  "wikidata": "Q1049562"
+  "wikidata": "Q1049562",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "za/cape-town",
   "placeName": "Cape Town",
   "id": "w158441581",
   "name": "V&A Waterfront Clock Tower",
-  "wikidata": "Q55634395"
+  "wikidata": "Q55634395",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "za/cape-town",
   "placeName": "Cape Town",
   "id": "w885400249",
   "name": "Auwal Mosque",
-  "wikidata": "Q4026797"
+  "wikidata": "Q4026797",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "za/cape-town",
   "placeName": "Cape Town",
   "id": "w1524822758",
   "name": "Cape Town City Hall",
-  "wikidata": "Q4817466"
+  "wikidata": "Q4817466",
+  "facings": [
+   270,
+   315,
+   0
+  ]
  },
  {
   "place": "in/mumbai",
   "placeName": "Mumbai",
   "id": "w28845634",
-  "name": "Gateway of India"
+  "name": "Gateway of India",
+  "facings": [
+   90,
+   135,
+   180
+  ]
  },
  {
   "place": "in/mumbai",
   "placeName": "Mumbai",
   "id": "w107441516",
   "name": "Chhatrapati Shivaji Maharaj Terminus",
-  "wikidata": "Q235884"
+  "wikidata": "Q235884",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "in/mumbai",
   "placeName": "Mumbai",
   "id": "w970357483",
   "name": "Haji Ali Dargah",
-  "wikidata": "Q542756"
+  "wikidata": "Q542756",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "in/mumbai",
   "placeName": "Mumbai",
   "id": "w206808196",
-  "name": "CSMVS Museum"
+  "name": "CSMVS Museum",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "in/mumbai",
   "placeName": "Mumbai",
   "id": "w1466720480",
   "name": "Rajabai Clock Tower",
-  "wikidata": "Q7285587"
+  "wikidata": "Q7285587",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "mx/mexico-city",
   "placeName": "Mexico City",
   "id": "w157051087",
-  "name": "Palacio de Bellas Artes"
+  "name": "Palacio de Bellas Artes",
+  "facings": [
+   45,
+   90,
+   135
+  ]
  },
  {
   "place": "mx/mexico-city",
   "placeName": "Mexico City",
   "id": "w862852010",
-  "name": "Catedral Metropolitana"
+  "name": "Catedral Metropolitana",
+  "facings": [
+   315,
+   0,
+   45
+  ]
  },
  {
   "place": "mx/mexico-city",
   "placeName": "Mexico City",
   "id": "w1423783282",
-  "name": "Templo Mayor"
+  "name": "Templo Mayor",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "mx/mexico-city",
   "placeName": "Mexico City",
   "id": "w1095452896",
   "name": "Torre Latinoamericana",
-  "wikidata": "Q947870"
+  "wikidata": "Q947870",
+  "facings": [
+   135,
+   180,
+   225
+  ]
  },
  {
   "place": "mx/mexico-city",
   "placeName": "Mexico City",
   "id": "r17314437",
-  "name": "Castillo de Chapultepec"
+  "name": "Castillo de Chapultepec",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "ae/dubai",
   "placeName": "Dubai",
   "id": "w446646206",
-  "name": "Burj Khalifa"
+  "name": "Burj Khalifa",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "ae/dubai",
   "placeName": "Dubai",
   "id": "w12700546",
-  "name": "Burj Al Arab"
+  "name": "Burj Al Arab",
+  "facings": [
+   270,
+   315,
+   0
+  ]
  },
  {
   "place": "ae/dubai",
   "placeName": "Dubai",
   "id": "r23154417",
-  "name": "Museum of the Future"
+  "name": "Museum of the Future",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  },
  {
   "place": "ae/dubai",
   "placeName": "Dubai",
   "id": "w89790675",
-  "name": "Atlantis, The Palm"
+  "name": "Atlantis, The Palm",
+  "facings": [
+   0,
+   45,
+   90
+  ]
  },
  {
   "place": "ae/dubai",
   "placeName": "Dubai",
   "id": "w386649647",
-  "name": "Dubai Frame"
+  "name": "Dubai Frame",
+  "facings": [
+   0,
+   90,
+   180,
+   270
+  ]
  }
 ]

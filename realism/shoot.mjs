@@ -34,7 +34,7 @@ const args = process.platform === "linux" ? ["--use-angle=swiftshader", "--enabl
 const browser = await chromium.launch({ args });
 const meta = [];
 for (const place of places) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx = await browser.newContext({ viewport: { width: 1024, height: 640 } });
   const page = await ctx.newPage();
   let busy = 0, last = Date.now();
   page.on("request", () => { busy++; last = Date.now(); });
@@ -56,11 +56,11 @@ for (const place of places) {
     const info = await page.evaluate((id) => ({ spot: window.city.spotOf(id), box: window.city.boxOf?.(id) ?? null }), lm.id);
     if (!info.spot) { console.log(place, lm.id, "no spot"); meta.push({ ...lm, missing: true }); continue; }
     const views = [];
-    for (let facing = 0; facing < 360; facing += 45) {
+    for (const facing of lm.facings ?? [0, 90, 180, 270]) {
       let pose;
       if (info.box) {
         const [lo, hi, w, d] = info.box, h = hi - lo, wide = Math.max(w, d);
-        pose = { at: info.spot, facing, rise: 0.12, distance: Math.max(90, 1.8 * h, 1.25 * wide), height: lo + h * 0.45 };
+        pose = { at: info.spot, facing, rise: 0.09, distance: Math.max(130, 2.3 * h, 1.7 * wide), height: lo + h * 0.4 };
       } else pose = { at: info.spot, facing, rise: 0.18, distance: 2500 };
       await page.evaluate((p) => window.city.setCamera(p), pose);
       await page.waitForTimeout(400);
