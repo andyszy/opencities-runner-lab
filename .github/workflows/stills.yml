@@ -1,0 +1,76 @@
+name: Stills
+# Pictures for a reviewer to look at, on a hosted Mac with a real graphics card. It runs code from pull requests,
+# so it gets no secrets and may only read. Treat its artifacts as untrusted.
+on:
+  workflow_dispatch:
+    inputs:
+      base: { description: Upstream main at this full SHA, type: string, required: true }
+      prs: { description: "Pull requests to merge in order, each as number:head-sha", type: string }
+      private: { description: "Buildings whose names stay out, each as country/place:id", type: string }
+      tree: { description: Tree hash that the merge must have, type: string }
+      places: { description: Places to picture from the merge, type: string }
+      live: { description: "Spots on the live site, as place or place/id", type: string }
+permissions:
+  contents: read
+env:
+  STILL: 70410b9f1f1102f1a5a2c35c244067e50601fb41 # the still-picture code of william-wei-zhu/opencities#805
+  BASE: ${{ inputs.base }}
+  PRS: ${{ inputs.prs }}
+  PRIVATE: ${{ inputs.private }}
+  TREE: ${{ inputs.tree }}
+  PLACES: ${{ inputs.places }}
+  LIVE: ${{ inputs.live }}
+jobs:
+  stills:
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [merge, live]
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { path: lab, persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Get the code
+        run: |
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          git clone -q --filter=blob:none --no-checkout https://github.com/william-wei-zhu/opencities.git city
+          cd city && git checkout -q "$BASE" && git config user.name stills && git config user.email stills@localhost
+      - name: Merge
+        if: matrix.kind == 'merge' && inputs.prs != ''
+        working-directory: city
+        run: |
+          for x in $PRS; do
+            n=${x%%:*} want=${x##*:}
+            git fetch -q origin "refs/pull/$n/head"; [ "$(git rev-parse FETCH_HEAD)" = "$want" ]
+            git merge -q --no-ff -m "merge $n" FETCH_HEAD
+          done
+          for x in $PRIVATE; do
+            p=places/${x%%:*} id=${x##*:}
+            sed -i '' "/^\"$id\":/d" "$p/facts.json" "$p/about.json"
+            sed -i '' "s|^  \"photos\": null,\$|&\\
+            @@\"private\": [\"$id\"],|; " "$p/place.json"; sed -i '' 's/^ *@@/  /' "$p/place.json"
+            git commit -qam "private"
+          done
+          git diff --stat "$BASE" | tail -3
+          got=$(git rev-parse 'HEAD^{tree}'); echo "tree $got, wanted $TREE"; [ "$got" = "$TREE" ]
+      - working-directory: city
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright-core install chromium
+          git fetch -q --depth 1 https://github.com/andyszy/opencities.git wait-for-a-still-picture
+          [ "$(git rev-parse FETCH_HEAD)" = "$STILL" ]
+          git show FETCH_HEAD:site/scripts/pull-request.mjs > site/scripts/still.mjs
+      - if: matrix.kind == 'merge'
+        working-directory: city
+        run: |
+          PREPARE_ONLY="$PLACES" node site/scripts/prepare.mjs
+          ROOT=$PWD OUT=$GITHUB_WORKSPACE/out node ../lab/stills/static.mjs $PLACES
+      - if: matrix.kind == 'live'
+        working-directory: city
+        run: ROOT=$PWD OUT=$GITHUB_WORKSPACE/out node ../lab/stills/live.mjs $LIVE
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: "stills-${{ matrix.kind }}", path: out, retention-days: 3 }
