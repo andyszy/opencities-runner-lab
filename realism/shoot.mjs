@@ -47,9 +47,7 @@ for (const place of places) {
     document.body.innerHTML = '<div id="city" style="position:fixed;inset:0"></div>';
     const { mountCity } = await import("/opencities.js");
     return await new Promise((done) => {
-      const city = mountCity("#city", { place, base: "/places", onError: (e) => done(String(e?.message ?? e)) });
-      window.city = city;
-      city.complete().then(() => done(true), (e) => done(String(e)));
+      mountCity("#city", { place, base: "/places", onReady: (c) => { window.city = c; c.complete().then(() => done(true), (e) => done(String(e))); }, onError: (e) => done(String(e?.message ?? e)) });
     });
   }, place);
   if (ok !== true) { console.log(place, "failed", ok); await ctx.close(); continue; }
