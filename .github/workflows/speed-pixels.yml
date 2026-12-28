@@ -70,6 +70,12 @@ jobs:
                   if (name === "street" && !await window.city.explore("/avatars","a")) throw Error("No street");
                   window.__proof.pose(pose, 100);
                 }, {name,light,pose});
+                if (name === "street") {
+                  for (let i=0; i<4; i++) {
+                    await page.waitForTimeout(1000);
+                    await page.evaluate(() => window.__proof.pose({}, 30));
+                  }
+                }
                 await page.waitForTimeout(1500);
                 const counts = await page.evaluate(p => { window.__proof.pose(p, 40); return window.__proof.repaint(); }, pose);
                 const file = `${place.split("/")[1]}-${name}.png`;
