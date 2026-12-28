@@ -38,6 +38,7 @@ jobs:
       - name: Add fixed poses to the runner copy of shots.mjs
         run: |
           sed -i.bak 's/window.__proof = {/window.city = city; window.__proof = {/' site/scripts/frame-proof.mjs
+          sed -i.bak 's/clock = 1e6/clock = 0/' site/scripts/frame-proof.mjs
           sed -i.bak '/^if (process.argv\[3\] === "home")/,$d' site/scripts/shots.mjs
           sed -i.bak 's/site + path/`http:\/\/127.0.0.1:${server.address().port}` + path/' site/scripts/shots.mjs
           if [ "$RUNNER_OS" = Linux ]; then
@@ -82,9 +83,11 @@ jobs:
                 const png = await page.screenshot({path:`${out}/${file}`});
                 const data = await rgb(png);
                 if (data.length !== SIZE.width*SIZE.height*3 || new Set(data).size < 16) throw Error(`Invalid ${file}`);
-                const changed = out.endsWith("after") ? differ(await rgb(`out/before/${file}`),data) : null;
-                console.log(file, counts, changed);
-                report.push({file,counts,changed});
+                await page.evaluate(() => window.__proof.repaint());
+                const drift = differ(data,await rgb(await page.screenshot()));
+                const changed = out.endsWith("before") ? null : differ(await rgb(`out/before/${file}`),data);
+                console.log(file, counts, {changed,drift});
+                report.push({file,counts,changed,drift});
                 writeFileSync(`${out}/results.json`, JSON.stringify(report,null,2));
               }
               await page.context().close();
@@ -95,10 +98,10 @@ jobs:
           node --check site/scripts/shots.mjs
       - name: Capture both on one Mac
         run: |
-          for side in before after; do
+          for side in before control after; do
             if [ "$side" = after ]; then git checkout -q --detach "$HEAD_SHA"; fi
             git rev-parse HEAD
-            npm run prepare-data -w site
+            if [ "$side" != control ]; then npm run prepare-data -w site; fi
             node site/scripts/shots.mjs "out/$side"
           done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -106,7 +109,7 @@ jobs:
         with: {name: pixels, path: out, retention-days: 7}
       - name: Require exact pixels and draw counts
         run: |
-          node -e 'const a=require("./out/before/results.json"),b=require("./out/after/results.json"); if(b.length!==7*process.env.PREPARE_ONLY.split(" ").length||a.length!==b.length||b.some((v,i)=>v.changed!==0||v.file!==a[i].file||String(v.counts)!==String(a[i].counts)))process.exit(1)'
+          node -e 'const a=require("./out/before/results.json"); for(const side of ["control","after"]){const b=require(`./out/${side}/results.json`); if(b.length!==7*process.env.PREPARE_ONLY.split(" ").length||a.length!==b.length||b.some((v,i)=>v.changed!==0||v.drift||a[i].drift||v.file!==a[i].file||String(v.counts)!==String(a[i].counts)))process.exit(1)}'
       - name: Tests
         if: ${{ !cancelled() && hashFiles('out/after/results.json') != '' }}
         run: |
