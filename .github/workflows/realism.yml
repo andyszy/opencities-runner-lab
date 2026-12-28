@@ -75,7 +75,9 @@ jobs:
         env: { PREPARE_ONLY: "${{ matrix.group }}" }
       - name: Take the pictures
         working-directory: city
-        run: node ../lab/realism/shoot.mjs "$PWD" "$GITHUB_WORKSPACE/out" $PLACES
+        run: |
+          cp ../lab/realism/shoot.mjs ../lab/realism/landmarks.json site/scripts/
+          node site/scripts/shoot.mjs "$PWD" "$GITHUB_WORKSPACE/out" $PLACES
       - id: n
         run: echo "n=$(echo "$PLACES" | tr ' /' '-_')" >> "$GITHUB_OUTPUT"
       - if: always()
