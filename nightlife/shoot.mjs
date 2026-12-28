@@ -35,7 +35,11 @@ for (const place of places) for (variant of all[place].variants) {
   let walking = false;
   for (const s of shots) {
     await page.evaluate((t) => window.city.time(t), s.time ?? "night");
-    if (s.walk && !walking) { globalThis.walkingNow = true; console.log(tag, "walk", await page.evaluate(async ([at, facing]) => await window.city.explore("/avatars", "a", at, facing).then((x) => `ok ${Boolean(x)}`, (e) => String(e.stack)), [s.walk, s.facing])); walking = true; globalThis.walkingNow = false; await page.waitForTimeout(15000); }
+    if (s.walk && !walking) { globalThis.walkingNow = true; console.log(tag, "walk", await page.evaluate(async ([at, facing]) => await window.city.explore("/avatars", "a", at, facing).then((x) => `ok ${Boolean(x)}`, (e) => String(e.stack)), [s.walk, s.facing])); walking = true; globalThis.walkingNow = false; await page.waitForTimeout(15000);
+      // The avatar has landed when it is near the spot and its height has stopped changing over some frames.
+      const seen = () => page.evaluate(() => ({ look: [...(globalThis.labLook ?? [1e9, 1e9, 1e9])], n: globalThis.labFrames ?? 0 }));
+      let was = await seen(), calm = 0; for (let i = 0; i < 300 && calm < 3; i++) { await page.waitForTimeout(1500); const is = await seen(); if (is.n < was.n + 6) continue; calm = Math.hypot(is.look[0] - s.eye[0], is.look[2] + s.eye[1]) < 200 && Math.abs(is.look[1] - was.look[1]) < 0.05 ? calm + 1 : 0; was = is; }
+      console.log(tag, "landed", calm >= 3, was.look.map((v) => +v.toFixed(1)).join()); }
     if (s.eye) await page.evaluate(([[x, y, up], [a, b, high], fov]) => { const foot = globalThis.labLook[1] - 1.4; globalThis.labEye = { at: [x, foot + up, -y], to: [a, foot + high, -b], fov }; }, [s.eye, s.to, s.fov ?? 62]);
     else await page.evaluate((c) => { globalThis.labEye = null; window.city.setCamera(c); }, s.camera);
     await page.waitForTimeout(6000); await quiet();
