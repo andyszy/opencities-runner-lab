@@ -32,7 +32,7 @@ jobs:
           npx playwright-core install chromium
           mkdir -p site/public/avatars/clips
           for item in a clips/idle clips/run clips/jump; do
-            curl --compressed --retry 2 -fsSL "https://opencities.dev/avatars/$item.glb" -o "site/public/avatars/$item.glb"
+            curl -H 'Accept-Encoding: identity' --retry 2 -fsSL "https://opencities.dev/avatars/$item.glb" -o "site/public/avatars/$item.glb"
             node -e 'const fs=require("node:fs"),file=process.argv[1],z=require("node:zlib");let b=fs.readFileSync(file); if(b.toString("ascii",0,4)!=="glTF"){b=b[0]===31&&b[1]===139?z.gunzipSync(b):z.brotliDecompressSync(b);fs.writeFileSync(file,b)} if(b.readUInt32LE()!==0x46546c67||b.readUInt32LE(8)!==b.length)throw Error(file);console.log(file,b.length)' "site/public/avatars/$item.glb"
           done
       - name: Add fixed poses to the runner copy of shots.mjs
