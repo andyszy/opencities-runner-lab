@@ -4,13 +4,14 @@ on:
     inputs:
       base: {type: string, required: true}
       candidate: {type: string, required: true}
+      computer: {type: choice, options: [mac, linux], default: mac}
 permissions:
   contents: read
 concurrency: speed-pixels
 jobs:
   compare:
-    runs-on: macos-latest
-    timeout-minutes: 70
+    runs-on: ${{ inputs.computer == 'mac' && 'macos-26' || 'ubuntu-latest' }}
+    timeout-minutes: 120
     env:
       BASE: ${{ inputs.base }}
       HEAD_SHA: ${{ inputs.candidate }}
@@ -35,9 +36,12 @@ jobs:
           done
       - name: Add fixed poses to the runner copy of shots.mjs
         run: |
-          sed -i '' 's/window.__proof = {/window.city = city; window.__proof = {/' site/scripts/frame-proof.mjs
-          sed -i '' '/^if (process.argv\[3\] === "home")/,$d' site/scripts/shots.mjs
-          sed -i '' 's/site + path/`http:\/\/127.0.0.1:${server.address().port}` + path/' site/scripts/shots.mjs
+          sed -i.bak 's/window.__proof = {/window.city = city; window.__proof = {/' site/scripts/frame-proof.mjs
+          sed -i.bak '/^if (process.argv\[3\] === "home")/,$d' site/scripts/shots.mjs
+          sed -i.bak 's/site + path/`http:\/\/127.0.0.1:${server.address().port}` + path/' site/scripts/shots.mjs
+          if [ "$RUNNER_OS" = Linux ]; then
+            sed -i.bak 's/"--use-angle=metal"/"--use-angle=swiftshader", "--enable-unsafe-swiftshader"/' site/scripts/shots.mjs
+          fi
           cat >> site/scripts/shots.mjs <<'JS'
           import { serve } from "./frames.mjs";
           import { install, mount, differ, SIZE } from "./frame-proof.mjs";
