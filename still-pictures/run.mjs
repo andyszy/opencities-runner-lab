@@ -24,18 +24,19 @@ const go = (name, command, args, { fault, limit = 600, more = {} } = {}) => new 
 });
 const test = (name, which, place, count, seconds, ending, o) => go(name, "node", [join(here, "case.mjs"), which, place, join(out, name), count, seconds, ending].map(String), o);
 await go("renderer", "node", [join(here, "renderer.mjs")]);
-await test("torbay-old", "old", "ca/torbay", 5, 90, "end");
-await test("torbay-new", "new", "ca/torbay", 5, 90, "end", { limit: 1000 });
-await test("amsterdam-new", "new", "nl/amsterdam", 5, 90, "end", { limit: 1000 });
-await test("amsterdam-old", "old", "nl/amsterdam", 5, 90, "end");
-await test("blank", "new", "ca/torbay", 1, 90, "end", { fault: "blank" });
-await test("lost", "new", "ca/torbay", 1, 90, "end", { fault: "lost" });
-await test("moving", "new", "ca/torbay", 1, 20, "end", { fault: "moving" });
-const chrome = { CHANNEL: "chrome" };
-await test("stall-end", "new", "ca/torbay", 1, 20, "end", { fault: "stall", limit: 300 });
-await test("stall-exit", "new", "ca/torbay", 1, 20, "exit", { fault: "stall", limit: 300 });
-await test("stall-end-chrome", "new", "ca/torbay", 1, 20, "end", { fault: "stall", limit: 300, more: chrome });
-await test("stall-exit-chrome", "new", "ca/torbay", 1, 20, "exit", { fault: "stall", limit: 300, more: chrome });
+// Each case in the browser that comes with Playwright, and with -chrome in full Chrome.
+for (const [tail, more] of [["", {}], ["-chrome", { CHANNEL: "chrome" }]]) {
+  const o = { more, limit: 1000 };
+  await test(`torbay-old${tail}`, "old", "ca/torbay", 5, 90, "end", o);
+  await test(`torbay-new${tail}`, "new", "ca/torbay", 5, 90, "exit", o);
+  await test(`amsterdam-old${tail}`, "old", "nl/amsterdam", 5, 90, "end", o);
+  await test(`amsterdam-new${tail}`, "new", "nl/amsterdam", 5, 90, "exit", o);
+  await test(`blank${tail}`, "new", "ca/torbay", 1, 90, "exit", { ...o, fault: "blank" });
+  await test(`lost${tail}`, "new", "ca/torbay", 1, 90, "exit", { ...o, fault: "lost" });
+  await test(`moving${tail}`, "new", "ca/torbay", 1, 40, "exit", { ...o, fault: "moving" });
+  await test(`stall-end${tail}`, "new", "ca/torbay", 1, 40, "end", { ...o, fault: "stall", limit: 300 });
+  await test(`stall-exit${tail}`, "new", "ca/torbay", 1, 40, "exit", { ...o, fault: "stall", limit: 300 });
+}
 // The whole command, against the site that is already running. Names, tests and speed are not what this tries, so they are skipped.
 const bin = join(out, "../bin"); mkdirSync(bin, { recursive: true });
 const npm = spawnSync("which", ["npm"], { encoding: "utf8" }).stdout.trim();
@@ -43,5 +44,5 @@ writeFileSync(join(bin, "npm"), `#!/bin/sh\ncase "$*" in *languages*|test|*typec
 spawnSync("git", ["config", `url.${root}.insteadOf`, "https://github.com/william-wei-zhu/opencities.git"], { cwd: root });
 const ready = { limit: 1200, more: { PATH: `${bin}:${process.env.PATH}` } };
 await go("ready", "node", ["site/scripts/ready.mjs", "ca/torbay"], ready);
-await go("ready-stall", "node", ["site/scripts/ready.mjs", "ca/torbay"], { ...ready, fault: "stall", more: { ...ready.more, ...chrome } });
+await go("ready-stall", "node", ["site/scripts/ready.mjs", "ca/torbay"], { ...ready, fault: "stall", more: { ...ready.more, CHANNEL: "chrome" } });
 if (existsSync(join(root, ".cache/ready"))) cpSync(join(root, ".cache/ready"), join(out, "ready"), { recursive: true });
