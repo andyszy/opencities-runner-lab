@@ -66,10 +66,13 @@ for (const place of places) {
       await page.waitForTimeout(400);
       await quiet();
       const file = `${place.replace("/", "_")}__${lm.id}__${String(facing).padStart(3, "0")}.jpg`;
-      await page.screenshot({ path: join(out, file), type: "jpeg", quality: 85 });
-      views.push({ facing, file, pose });
+      const t0 = Date.now();
+      try { await page.screenshot({ path: join(out, file), type: "jpeg", quality: 85, timeout: 240000 }); }
+      catch (e) { console.log(place, lm.id, facing, "shot failed", String(e).slice(0, 120)); continue; }
+      views.push({ facing, file, pose, ms: Date.now() - t0 });
     }
     meta.push({ ...lm, ...info, views });
+    writeFileSync(join(out, `meta-${places.join("+").replaceAll("/", "_")}.json`), JSON.stringify(meta, null, 1));
     console.log(place, lm.id, lm.name, info.box ? `h=${(info.box[1] - info.box[0]).toFixed(0)}` : "sight");
   }
   await ctx.close();
