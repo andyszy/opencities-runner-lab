@@ -4,23 +4,23 @@ name: Still pictures
 on:
   workflow_dispatch:
     inputs:
-      on: { description: Computer, type: choice, options: [linux, mac], default: linux, required: true }
+      computer: { description: Computer, type: choice, options: [linux, mac], default: linux, required: true }
       sha: { description: The full SHA to try, type: string, required: true }
       source: { description: "Where it is: pull (pull request 805), or a branch of andyszy/opencities", type: string, default: pull, required: true }
       old: { description: Upstream commit whose picture code to compare with, type: string, required: true }
       cases: { description: Cases to run. Empty runs all, type: string }
 permissions:
   contents: read
-concurrency: { group: "still-pictures-${{ inputs.on }}" }
+concurrency: { group: "still-pictures-${{ inputs.computer }}" }
 env:
   SHA: ${{ inputs.sha }}
   SOURCE: ${{ inputs.source }}
   OLD: ${{ inputs.old }}
   CASES: ${{ inputs.cases }}
-  KIND: ${{ inputs.on }}
+  KIND: ${{ inputs.computer }}
 jobs:
   pictures:
-    runs-on: ${{ inputs.on == 'mac' && 'macos-15' || 'ubuntu-latest' }}
+    runs-on: ${{ inputs.computer == 'mac' && 'macos-15' || 'ubuntu-latest' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -60,4 +60,4 @@ jobs:
         run: tail -20 city/site.log || true
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with: { name: "still-pictures-${{ inputs.on }}", path: out, retention-days: 3 }
+        with: { name: "still-pictures-${{ inputs.computer }}", path: out, retention-days: 3 }
