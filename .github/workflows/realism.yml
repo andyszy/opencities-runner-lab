@@ -9,6 +9,7 @@ on:
       only: { description: "Only these place/id landmarks (spaces). Empty takes all five", type: string }
       plain: { description: "Take these place/id landmarks back to their plain block first (spaces)", type: string }
       name: { description: Artifact name, type: string, default: realism }
+      check: { description: "Run npm run check on these places/<country>/<place> first (spaces)", type: string }
 permissions:
   contents: read
 concurrency: { group: "realism-${{ inputs.name }}" }
@@ -53,6 +54,13 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npx playwright-core install chromium
+      - name: Check the changed places
+        if: inputs.check != ''
+        working-directory: city
+        env: { CHECK: "${{ inputs.check }}" }
+        run: |
+          for p in $CHECK; do [[ "$p" =~ ^places/[a-z]+/[a-z0-9-]+$ ]]; npm run check -- "$p" 2>&1 | tee -a "$GITHUB_WORKSPACE/check.txt"; done
+          mkdir -p "$GITHUB_WORKSPACE/out" && cp "$GITHUB_WORKSPACE/check.txt" "$GITHUB_WORKSPACE/out/"
       - name: Plain blocks for the control pictures
         if: inputs.plain != ''
         working-directory: city
