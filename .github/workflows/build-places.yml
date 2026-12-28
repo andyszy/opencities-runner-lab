@@ -1,0 +1,173 @@
+name: Build places
+run-name: Build places for PR ${{ inputs.pr }} (${{ inputs.places }})
+# Upstream's Frames "bundle" job (william-wei-zhu/opencities, .github/workflows/frames.yml) for any places.
+# It runs code from pull requests, so it gets no secrets and no shared cache and may only read.
+# Treat its artifacts as untrusted: a pull request can fake them.
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Upstream pull request number
+        required: true
+        type: number
+      head:
+        description: Full head SHA (empty = the pull request's current head)
+        type: string
+      base:
+        description: Full base SHA (empty = merge base of head and main)
+        type: string
+      places:
+        description: Space-separated places
+        default: br/sao-paulo
+        type: string
+permissions:
+  contents: read
+env:
+  UPSTREAM: william-wei-zhu/opencities
+
+jobs:
+  # Runs no code from the pull request.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      head: ${{ steps.plan.outputs.head }}
+      base: ${{ steps.plan.outputs.base }}
+      tool: ${{ steps.plan.outputs.tool }}
+    steps:
+      - id: plan
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+          HEAD_IN: ${{ inputs.head }}
+          BASE_IN: ${{ inputs.base }}
+          PLACES: ${{ inputs.places }}
+        run: |
+          [[ "$PR" =~ ^[0-9]+$ ]]
+          [[ "$PLACES" =~ ^[a-z0-9-]+/[a-z0-9-]+(\ [a-z0-9-]+/[a-z0-9-]+)*$ ]]
+          head=${HEAD_IN:-$(gh api "repos/$UPSTREAM/pulls/$PR" --jq .head.sha)}
+          base=${BASE_IN:-$(gh api "repos/$UPSTREAM/compare/main...$head?per_page=1&page=2" --jq .merge_base_commit.sha)}
+          tool=$(gh api "repos/$UPSTREAM/commits/main" --jq .sha)
+          for sha in "$head" "$base" "$tool"; do [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; done
+          printf 'head=%s\nbase=%s\ntool=%s\n' "$head" "$base" "$tool" >> "$GITHUB_OUTPUT"
+          printf 'PR #%s\n\n- head `%s`\n- base `%s`\n- upstream scripts `%s`\n- places `%s`\n' "$PR" "$head" "$base" "$tool" "$PLACES" >> "$GITHUB_STEP_SUMMARY"
+
+  # `tool/` holds upstream main's scripts, and the top folder the exact commit that is measured.
+  bundle:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [base, head]
+    env:
+      SIDE: ${{ matrix.side }}
+      HEAD_SHA: ${{ needs.plan.outputs.head }}
+      BASE_SHA: ${{ needs.plan.outputs.base }}
+      PLACES: ${{ inputs.places }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: ${{ env.UPSTREAM }}
+          ref: ${{ matrix.side == 'base' && needs.plan.outputs.base || format('refs/pull/{0}/head', inputs.pr) }}
+          persist-credentials: false
+      - name: Check the commit
+        run: |
+          want=$([ "$SIDE" = base ] && echo "$BASE_SHA" || echo "$HEAD_SHA")
+          got=$(git rev-parse HEAD)
+          echo "want $want got $got"
+          [ "$got" = "$want" ]
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: ${{ env.UPSTREAM }}
+          ref: ${{ needs.plan.outputs.tool }}
+          path: tool
+          sparse-checkout: site/scripts
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Check the places exist
+        run: |
+          for place in $PLACES; do
+            test -f "places/$place/place.json" || { echo "::error::$place is not in the $SIDE commit"; exit 1; }
+          done
+      - run: npm ci
+      # Never every place, which writes several GiB.
+      - run: node tool/site/scripts/frames-bundle.mjs scope
+      - run: node site/scripts/prepare.mjs
+        env:
+          PREPARE_ONLY: ${{ inputs.places }}
+      # Upstream's manifest code, with its list of places swapped for ours.
+      - name: Manifest
+        run: |
+          node --input-type=module -e '
+            const { BENCHMARKS, manifest } = await import(`${process.cwd()}/tool/site/scripts/frames-bundle.mjs`);
+            const env = process.env;
+            BENCHMARKS.splice(0, BENCHMARKS.length, ...env.PLACES.split(" "));
+            manifest(process.cwd(), "frames-bundle", { run: Number(env.GITHUB_RUN_ID), attempt: Number(env.GITHUB_RUN_ATTEMPT), head: env.HEAD_SHA, base: env.BASE_SHA, side: env.SIDE });
+          '
+      - name: Sizes
+        run: |
+          node -e '
+            const { files, ...identity } = require("./frames-bundle/manifest.json");
+            const mb = (n) => (n / 1e6).toFixed(2) + " MB";
+            const sum = (list) => mb(list.reduce((n, f) => n + f.size, 0));
+            console.log(`### ${identity.side}\n\n\`${JSON.stringify(identity)}\`\n\n${files.length} files, ${sum(files)}\n`);
+            console.log("| Folder | Files | Size |\n|---|---:|---:|");
+            const groups = Object.groupBy(files, (f) => f.path.split("/").slice(0, f.path.startsWith("site/public/places/") ? 5 : 3).join("/"));
+            for (const [name, list] of Object.entries(groups)) console.log(`| ${name} | ${list.length} | ${sum(list)} |`);
+          ' | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: frames-${{ matrix.side }}-${{ github.run_attempt }}-pr${{ inputs.pr }}-${{ matrix.side == 'base' && needs.plan.outputs.base || needs.plan.outputs.head }}
+          path: frames-bundle
+          if-no-files-found: error
+          retention-days: 3
+
+  # Unpacks both artifacts with upstream's butter.py, changing only its list of places.
+  verify:
+    needs: [plan, bundle]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: ${{ env.UPSTREAM }}
+          ref: ${{ needs.plan.outputs.tool }}
+          path: tool
+          sparse-checkout: site/scripts
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: frames-*
+          path: got
+      - name: Check with butter.py
+        env:
+          HEAD_SHA: ${{ needs.plan.outputs.head }}
+          BASE_SHA: ${{ needs.plan.outputs.base }}
+          PLACES: ${{ inputs.places }}
+        run: |
+          cat > verify.py <<'EOF'
+          import glob, os, pathlib, re, subprocess, sys
+          sys.path.insert(0, "tool/site/scripts")
+          import butter
+          places = os.environ["PLACES"].split(" ")
+          old = "(?:fr/paris|gb/london|gb/fareham)"
+          assert old in butter.ASSET.pattern
+          butter.ASSET = re.compile(butter.ASSET.pattern.replace(old, "(?:" + "|".join(places) + ")"), re.ASCII)
+          butter.PLACES = tuple(places)
+          for side in ("base", "head"):
+              [folder] = glob.glob(f"got/frames-{side}-*")
+              archive = pathlib.Path(f"{side}.zip").resolve()
+              subprocess.run(["zip", "-q", "-r", "-D", str(archive), "."], cwd=folder, check=True)
+              identity = dict(run=int(os.environ["GITHUB_RUN_ID"]), attempt=int(os.environ["GITHUB_RUN_ATTEMPT"]),
+                              head=os.environ["HEAD_SHA"], base=os.environ["BASE_SHA"], side=side)
+              butter.unpack(archive, pathlib.Path("unpacked", side), identity)
+              size = archive.stat().st_size
+              assert size <= 128 * butter.MB, "over butter's download limit"
+              print(f"- {side}: butter.py unpack passed ({size / butter.MB:.1f} MiB zipped)")
+          EOF
+          python3 verify.py | tee -a "$GITHUB_STEP_SUMMARY"
