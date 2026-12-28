@@ -13,7 +13,7 @@ on:
 permissions:
   contents: read
 env:
-  STILL: 70410b9f1f1102f1a5a2c35c244067e50601fb41 # the still-picture code of william-wei-zhu/opencities#805
+  STILL: 937e2ac65be0039ba36ed0ff9d86eb61e20110f3 # main, which has the still-picture code of william-wei-zhu/opencities#805
   BASE: ${{ inputs.base }}
   PRS: ${{ inputs.prs }}
   PRIVATE: ${{ inputs.private }}
