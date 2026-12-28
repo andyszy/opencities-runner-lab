@@ -1,0 +1,59 @@
+name: Dev pages
+# Builds a branch of andyszy/opencities with every place and takes pictures of /dev/queue and /dev/metrics.
+# The site reads public data about william-wei-zhu/opencities with this workflow's own read-only token. Treat artifacts as untrusted.
+on:
+  workflow_dispatch:
+    inputs:
+      sha: { description: The full SHA to build, type: string, required: true }
+      branch: { description: Its branch of andyszy/opencities, type: string, required: true }
+permissions:
+  contents: read
+env:
+  SHA: ${{ inputs.sha }}
+  BRANCH: ${{ inputs.branch }}
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { path: lab, persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Get the code at its exact SHA
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ && "$BRANCH" =~ ^[a-z0-9-]+$ ]]
+          git init -q -b main city && cd city
+          git remote add up https://github.com/andyszy/opencities.git
+          git fetch -q --depth 1 up "refs/heads/$BRANCH"
+          [ "$(git rev-parse FETCH_HEAD)" = "$SHA" ]
+          git checkout -q -B main FETCH_HEAD
+          df -h . | tail -1
+      - working-directory: city
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright-core install --with-deps chromium
+      - name: Build the site
+        working-directory: city/site
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: |
+          node scripts/prepare.mjs
+          node scripts/merged.mjs
+          npx next build
+          ls -la public/places/index.json public/places/regions.json public/places/merged.json
+      - name: Take the pictures
+        working-directory: city/site
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: |
+          npx next start -p 3517 > ../site.log 2>&1 &
+          for i in $(seq 60); do curl -fsS -o /dev/null http://localhost:3517/dev/metrics && break; sleep 1; done
+          curl -sS -o /dev/null -w 'second visit to the queue: %{http_code} %{time_total}s\n' http://localhost:3517/dev/queue
+          node ../../lab/dev-pages/shoot.mjs "$GITHUB_WORKSPACE/city" "$GITHUB_WORKSPACE/out"
+          curl -sS -o /dev/null -w 'cached queue: %{http_code} %{time_total}s\n' http://localhost:3517/dev/queue
+          curl -sSI http://localhost:3517/dev/queue | grep -i 'x-robots\|cache-control' || true
+          date -u +%FT%TZ > "$GITHUB_WORKSPACE/out/taken.txt"
+      - if: always()
+        run: tail -40 city/site.log || true
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: dev-pages, path: out, retention-days: 7 }
