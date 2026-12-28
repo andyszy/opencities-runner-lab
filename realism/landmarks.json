@@ -1,0 +1,641 @@
+[
+ {
+  "place": "fr/paris",
+  "placeName": "Paris",
+  "id": "w5013364",
+  "name": "Eiffel Tower"
+ },
+ {
+  "place": "fr/paris",
+  "placeName": "Paris",
+  "id": "r3262297",
+  "name": "Louvre Palace"
+ },
+ {
+  "place": "fr/paris",
+  "placeName": "Paris",
+  "id": "w201611261",
+  "name": "Notre-Dame"
+ },
+ {
+  "place": "fr/paris",
+  "placeName": "Paris",
+  "id": "w226413508",
+  "name": "Arc de Triomphe"
+ },
+ {
+  "place": "fr/paris",
+  "placeName": "Paris",
+  "id": "w23762981",
+  "name": "Sacré-Cœur"
+ },
+ {
+  "place": "gb/london",
+  "placeName": "London",
+  "id": "w123557148",
+  "name": "Big Ben"
+ },
+ {
+  "place": "gb/london",
+  "placeName": "London",
+  "id": "w367652787",
+  "name": "Tower Bridge",
+  "wikidata": "Q83125"
+ },
+ {
+  "place": "gb/london",
+  "placeName": "London",
+  "id": "w369135772",
+  "name": "Tower of London"
+ },
+ {
+  "place": "gb/london",
+  "placeName": "London",
+  "id": "w204068874",
+  "name": "London Eye"
+ },
+ {
+  "place": "gb/london",
+  "placeName": "London",
+  "id": "r5208404",
+  "name": "Buckingham Palace"
+ },
+ {
+  "place": "us/new-york",
+  "placeName": "New York",
+  "id": "w32965412",
+  "name": "Statue of Liberty"
+ },
+ {
+  "place": "us/new-york",
+  "placeName": "New York",
+  "id": "w34633854",
+  "name": "Empire State Building"
+ },
+ {
+  "place": "us/new-york",
+  "placeName": "New York",
+  "id": "w375157262",
+  "name": "Brooklyn Bridge",
+  "wikidata": "Q125006"
+ },
+ {
+  "place": "us/new-york",
+  "placeName": "New York",
+  "id": "w42500770",
+  "name": "Chrysler Building"
+ },
+ {
+  "place": "us/new-york",
+  "placeName": "New York",
+  "id": "w713565776",
+  "name": "One World Trade Center"
+ },
+ {
+  "place": "jp/tokyo",
+  "placeName": "Tokyo",
+  "id": "r4247312",
+  "name": "Tokyo Tower"
+ },
+ {
+  "place": "jp/tokyo",
+  "placeName": "Tokyo",
+  "id": "w288269147",
+  "name": "Tokyo Skytree",
+  "wikidata": "Q57965"
+ },
+ {
+  "place": "jp/tokyo",
+  "placeName": "Tokyo",
+  "id": "w91008673",
+  "name": "Sensō-ji",
+  "wikidata": "Q615183"
+ },
+ {
+  "place": "jp/tokyo",
+  "placeName": "Tokyo",
+  "id": "r4856156",
+  "name": "Tokyo Station",
+  "wikidata": "Q283196"
+ },
+ {
+  "place": "jp/tokyo",
+  "placeName": "Tokyo",
+  "id": "w617560918",
+  "name": "Shibuya Scramble Square"
+ },
+ {
+  "place": "hk/hong-kong",
+  "placeName": "Hong Kong",
+  "id": "w25604760",
+  "name": "Bank of China Tower"
+ },
+ {
+  "place": "hk/hong-kong",
+  "placeName": "Hong Kong",
+  "id": "w25590249",
+  "name": "International Commerce Centre"
+ },
+ {
+  "place": "hk/hong-kong",
+  "placeName": "Hong Kong",
+  "id": "w25589595",
+  "name": "Two International Finance Centre",
+  "wikidata": "Q14226100"
+ },
+ {
+  "place": "hk/hong-kong",
+  "placeName": "Hong Kong",
+  "id": "w143716612",
+  "name": "Peak Tower"
+ },
+ {
+  "place": "hk/hong-kong",
+  "placeName": "Hong Kong",
+  "id": "w37664321",
+  "name": "Tsim Sha Tsui Clock Tower"
+ },
+ {
+  "place": "au/sydney",
+  "placeName": "Sydney",
+  "id": "r9596872",
+  "name": "Sydney Opera House"
+ },
+ {
+  "place": "au/sydney",
+  "placeName": "Sydney",
+  "id": "r3178788",
+  "name": "Sydney Harbour Bridge",
+  "wikidata": "Q54495"
+ },
+ {
+  "place": "au/sydney",
+  "placeName": "Sydney",
+  "id": "w214485654",
+  "name": "Sydney Tower"
+ },
+ {
+  "place": "au/sydney",
+  "placeName": "Sydney",
+  "id": "w40717424",
+  "name": "Queen Victoria Building"
+ },
+ {
+  "place": "au/sydney",
+  "placeName": "Sydney",
+  "id": "w16749128",
+  "name": "St Mary's Cathedral"
+ },
+ {
+  "place": "us/las-vegas",
+  "placeName": "Las Vegas",
+  "id": "w976405284",
+  "name": "Sphere"
+ },
+ {
+  "place": "us/las-vegas",
+  "placeName": "Las Vegas",
+  "id": "w25723909",
+  "name": "Bellagio"
+ },
+ {
+  "place": "us/las-vegas",
+  "placeName": "Las Vegas",
+  "id": "w27858544",
+  "name": "Luxor"
+ },
+ {
+  "place": "us/las-vegas",
+  "placeName": "Las Vegas",
+  "id": "w135457469",
+  "name": "Stratosphere Tower",
+  "wikidata": "Q10374288"
+ },
+ {
+  "place": "us/las-vegas",
+  "placeName": "Las Vegas",
+  "id": "w206147646",
+  "name": "Fremont Street Experience",
+  "wikidata": "Q1368842"
+ },
+ {
+  "place": "pl/warsaw",
+  "placeName": "Warsaw",
+  "id": "r1319250",
+  "name": "Palace of Culture and Science"
+ },
+ {
+  "place": "pl/warsaw",
+  "placeName": "Warsaw",
+  "id": "r64436",
+  "name": "Royal Castle"
+ },
+ {
+  "place": "pl/warsaw",
+  "placeName": "Warsaw",
+  "id": "w1325609735",
+  "name": "Palace on the Isle"
+ },
+ {
+  "place": "pl/warsaw",
+  "placeName": "Warsaw",
+  "id": "w186141946",
+  "name": "POLIN Museum"
+ },
+ {
+  "place": "pl/warsaw",
+  "placeName": "Warsaw",
+  "id": "w504034835",
+  "name": "Copernicus Science Centre"
+ },
+ {
+  "place": "fi/turku",
+  "placeName": "Turku",
+  "id": "w437169589",
+  "name": "Turku Cathedral",
+  "wikidata": "Q1187606"
+ },
+ {
+  "place": "fi/turku",
+  "placeName": "Turku",
+  "id": "r11290149",
+  "name": "Turku Castle",
+  "wikidata": "Q136893"
+ },
+ {
+  "place": "fi/turku",
+  "placeName": "Turku",
+  "id": "w178299341",
+  "name": "Suomen Joutsen",
+  "wikidata": "Q918929"
+ },
+ {
+  "place": "fi/turku",
+  "placeName": "Turku",
+  "id": "w26491362",
+  "name": "Turku Art Museum",
+  "wikidata": "Q4502138"
+ },
+ {
+  "place": "fi/turku",
+  "placeName": "Turku",
+  "id": "w9166246",
+  "name": "Turku Market Hall",
+  "wikidata": "Q10726161"
+ },
+ {
+  "place": "us/honolulu",
+  "placeName": "Honolulu",
+  "id": "w38547440",
+  "name": "Diamond Head",
+  "wikidata": "Q944686"
+ },
+ {
+  "place": "us/honolulu",
+  "placeName": "Honolulu",
+  "id": "w67136074",
+  "name": "ʻIolani Palace"
+ },
+ {
+  "place": "us/honolulu",
+  "placeName": "Honolulu",
+  "id": "w61759072",
+  "name": "Royal Hawaiian Hotel"
+ },
+ {
+  "place": "us/honolulu",
+  "placeName": "Honolulu",
+  "id": "w61956192",
+  "name": "Aloha Tower"
+ },
+ {
+  "place": "us/honolulu",
+  "placeName": "Honolulu",
+  "id": "w832411386",
+  "name": "Bishop Museum",
+  "wikidata": "Q826520"
+ },
+ {
+  "place": "de/dillenburg",
+  "placeName": "Dillenburg",
+  "id": "w26166672",
+  "name": "Wilhelmsturm"
+ },
+ {
+  "place": "de/dillenburg",
+  "placeName": "Dillenburg",
+  "id": "w209860406",
+  "name": "Dillenburg Town Church"
+ },
+ {
+  "place": "de/dillenburg",
+  "placeName": "Dillenburg",
+  "id": "w786147713",
+  "name": "Old Town Hall"
+ },
+ {
+  "place": "de/dillenburg",
+  "placeName": "Dillenburg",
+  "id": "w27232015",
+  "name": "Villa Grün"
+ },
+ {
+  "place": "de/dillenburg",
+  "placeName": "Dillenburg",
+  "id": "w98492122",
+  "name": "Orangery"
+ },
+ {
+  "place": "gb/lewes",
+  "placeName": "Lewes",
+  "id": "w256167880",
+  "name": "Lewes Castle"
+ },
+ {
+  "place": "gb/lewes",
+  "placeName": "Lewes",
+  "id": "w341608491",
+  "name": "Anne of Cleves House",
+  "wikidata": "Q4768922"
+ },
+ {
+  "place": "gb/lewes",
+  "placeName": "Lewes",
+  "id": "w445454500",
+  "name": "Harvey's Brewery",
+  "wikidata": "Q5677759"
+ },
+ {
+  "place": "gb/lewes",
+  "placeName": "Lewes",
+  "id": "w224754523",
+  "name": "Southover Grange",
+  "wikidata": "Q17555676"
+ },
+ {
+  "place": "gb/lewes",
+  "placeName": "Lewes",
+  "id": "w445500399",
+  "name": "Barbican House Museum",
+  "wikidata": "Q17555587"
+ },
+ {
+  "place": "se/visby",
+  "placeName": "Visby",
+  "id": "w471666622",
+  "name": "Visby City Wall",
+  "wikidata": "Q1474383"
+ },
+ {
+  "place": "se/visby",
+  "placeName": "Visby",
+  "id": "w127396508",
+  "name": "Visby Cathedral"
+ },
+ {
+  "place": "se/visby",
+  "placeName": "Visby",
+  "id": "w227838338",
+  "name": "Sankta Karin",
+  "wikidata": "Q2319831"
+ },
+ {
+  "place": "se/visby",
+  "placeName": "Visby",
+  "id": "w126807117",
+  "name": "Sankt Nicolai",
+  "wikidata": "Q10659417"
+ },
+ {
+  "place": "se/visby",
+  "placeName": "Visby",
+  "id": "w455294754",
+  "name": "Gotland Museum",
+  "wikidata": "Q3182302"
+ },
+ {
+  "place": "us/yosemite",
+  "placeName": "Yosemite",
+  "id": "n6256710614",
+  "name": "El Capitan"
+ },
+ {
+  "place": "us/yosemite",
+  "placeName": "Yosemite",
+  "id": "n4338669222",
+  "name": "Half Dome"
+ },
+ {
+  "place": "us/yosemite",
+  "placeName": "Yosemite",
+  "id": "n2389658224",
+  "name": "Upper Yosemite Fall"
+ },
+ {
+  "place": "us/yosemite",
+  "placeName": "Yosemite",
+  "id": "n2169177764",
+  "name": "Bridalveil Fall"
+ },
+ {
+  "place": "us/yosemite",
+  "placeName": "Yosemite",
+  "id": "w164025859",
+  "name": "The Ahwahnee"
+ },
+ {
+  "place": "eg/giza",
+  "placeName": "Giza",
+  "id": "w4420397",
+  "name": "Great Pyramid of Giza",
+  "wikidata": "Q37200"
+ },
+ {
+  "place": "eg/giza",
+  "placeName": "Giza",
+  "id": "w540058405",
+  "name": "Great Sphinx",
+  "wikidata": "Q130958"
+ },
+ {
+  "place": "eg/giza",
+  "placeName": "Giza",
+  "id": "w4420396",
+  "name": "Pyramid of Khafre"
+ },
+ {
+  "place": "eg/giza",
+  "placeName": "Giza",
+  "id": "r16783121",
+  "name": "Grand Egyptian Museum",
+  "wikidata": "Q2583681"
+ },
+ {
+  "place": "eg/giza",
+  "placeName": "Giza",
+  "id": "r19540751",
+  "name": "Cairo University",
+  "wikidata": "Q194445"
+ },
+ {
+  "place": "br/rio-de-janeiro",
+  "placeName": "Rio de Janeiro",
+  "id": "w273632542",
+  "name": "Sugarloaf Cable Car",
+  "wikidata": "Q1134683"
+ },
+ {
+  "place": "br/rio-de-janeiro",
+  "placeName": "Rio de Janeiro",
+  "id": "w154966398",
+  "name": "Arcos da Lapa"
+ },
+ {
+  "place": "br/rio-de-janeiro",
+  "placeName": "Rio de Janeiro",
+  "id": "w107748847",
+  "name": "Theatro Municipal"
+ },
+ {
+  "place": "br/rio-de-janeiro",
+  "placeName": "Rio de Janeiro",
+  "id": "r22756127",
+  "name": "Copacabana Palace",
+  "wikidata": "Q2637352"
+ },
+ {
+  "place": "br/rio-de-janeiro",
+  "placeName": "Rio de Janeiro",
+  "id": "w372720167",
+  "name": "Museum of Tomorrow"
+ },
+ {
+  "place": "za/cape-town",
+  "placeName": "Cape Town",
+  "id": "w112264998",
+  "name": "Table Mountain",
+  "wikidata": "Q213360"
+ },
+ {
+  "place": "za/cape-town",
+  "placeName": "Cape Town",
+  "id": "r57263",
+  "name": "Castle of Good Hope",
+  "wikidata": "Q1049562"
+ },
+ {
+  "place": "za/cape-town",
+  "placeName": "Cape Town",
+  "id": "w158441581",
+  "name": "V&A Waterfront Clock Tower",
+  "wikidata": "Q55634395"
+ },
+ {
+  "place": "za/cape-town",
+  "placeName": "Cape Town",
+  "id": "w885400249",
+  "name": "Auwal Mosque",
+  "wikidata": "Q4026797"
+ },
+ {
+  "place": "za/cape-town",
+  "placeName": "Cape Town",
+  "id": "w1524822758",
+  "name": "Cape Town City Hall",
+  "wikidata": "Q4817466"
+ },
+ {
+  "place": "in/mumbai",
+  "placeName": "Mumbai",
+  "id": "w28845634",
+  "name": "Gateway of India"
+ },
+ {
+  "place": "in/mumbai",
+  "placeName": "Mumbai",
+  "id": "w107441516",
+  "name": "Chhatrapati Shivaji Maharaj Terminus",
+  "wikidata": "Q235884"
+ },
+ {
+  "place": "in/mumbai",
+  "placeName": "Mumbai",
+  "id": "w970357483",
+  "name": "Haji Ali Dargah",
+  "wikidata": "Q542756"
+ },
+ {
+  "place": "in/mumbai",
+  "placeName": "Mumbai",
+  "id": "w206808196",
+  "name": "CSMVS Museum"
+ },
+ {
+  "place": "in/mumbai",
+  "placeName": "Mumbai",
+  "id": "w1466720480",
+  "name": "Rajabai Clock Tower",
+  "wikidata": "Q7285587"
+ },
+ {
+  "place": "mx/mexico-city",
+  "placeName": "Mexico City",
+  "id": "w157051087",
+  "name": "Palacio de Bellas Artes"
+ },
+ {
+  "place": "mx/mexico-city",
+  "placeName": "Mexico City",
+  "id": "w862852010",
+  "name": "Catedral Metropolitana"
+ },
+ {
+  "place": "mx/mexico-city",
+  "placeName": "Mexico City",
+  "id": "w1423783282",
+  "name": "Templo Mayor"
+ },
+ {
+  "place": "mx/mexico-city",
+  "placeName": "Mexico City",
+  "id": "w1095452896",
+  "name": "Torre Latinoamericana",
+  "wikidata": "Q947870"
+ },
+ {
+  "place": "mx/mexico-city",
+  "placeName": "Mexico City",
+  "id": "r17314437",
+  "name": "Castillo de Chapultepec"
+ },
+ {
+  "place": "ae/dubai",
+  "placeName": "Dubai",
+  "id": "w446646206",
+  "name": "Burj Khalifa"
+ },
+ {
+  "place": "ae/dubai",
+  "placeName": "Dubai",
+  "id": "w12700546",
+  "name": "Burj Al Arab"
+ },
+ {
+  "place": "ae/dubai",
+  "placeName": "Dubai",
+  "id": "r23154417",
+  "name": "Museum of the Future"
+ },
+ {
+  "place": "ae/dubai",
+  "placeName": "Dubai",
+  "id": "w89790675",
+  "name": "Atlantis, The Palm"
+ },
+ {
+  "place": "ae/dubai",
+  "placeName": "Dubai",
+  "id": "w386649647",
+  "name": "Dubai Frame"
+ }
+]

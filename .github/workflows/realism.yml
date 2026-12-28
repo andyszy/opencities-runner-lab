@@ -1,0 +1,83 @@
+name: Realism pictures
+# Pictures of tour landmarks from 8 directions, for the realism judge (an overnight spike). Reads only, no secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      sha: { description: The full SHA, type: string, required: true }
+      source: { description: "upstream, or a branch of andyszy/opencities", type: string, default: upstream, required: true }
+      groups: { description: "Place groups separated by commas, places in a group by spaces", type: string, required: true }
+      only: { description: "Only these place/id landmarks (spaces). Empty takes all five", type: string }
+      plain: { description: "Take these place/id landmarks back to their plain block first (spaces)", type: string }
+      name: { description: Artifact name, type: string, default: realism }
+permissions:
+  contents: read
+concurrency: { group: "realism-${{ inputs.name }}" }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { groups: "${{ steps.g.outputs.groups }}" }
+    steps:
+      - id: g
+        env: { GROUPS_IN: "${{ inputs.groups }}" }
+        run: echo "groups=$(node -e 'console.log(JSON.stringify(process.env.GROUPS_IN.split(",").map((s) => s.trim()).filter(Boolean)))')" >> "$GITHUB_OUTPUT"
+  pictures:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix: { group: "${{ fromJSON(needs.plan.outputs.groups) }}" }
+    env:
+      SHA: ${{ inputs.sha }}
+      SOURCE: ${{ inputs.source }}
+      PLACES: ${{ matrix.group }}
+      ONLY: ${{ inputs.only }}
+      PLAIN: ${{ inputs.plain }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { path: lab, persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Get the code at its exact SHA
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE" =~ ^[a-z0-9-]+$ ]]
+          git init -q -b main city && cd city
+          if [ "$SOURCE" = upstream ]; then from=william-wei-zhu/opencities ref=main; else from=andyszy/opencities ref="refs/heads/$SOURCE"; fi
+          git remote add up "https://github.com/$from.git"
+          git fetch -q --depth 50 up "$ref" || true
+          git cat-file -e "$SHA^{commit}" || git fetch -q --depth 1 up "$SHA"
+          git checkout -q "$SHA"
+          [ "$(git rev-parse HEAD)" = "$SHA" ]
+      - working-directory: city
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright-core install chromium
+      - name: Plain blocks for the control pictures
+        if: inputs.plain != ''
+        working-directory: city
+        run: |
+          node -e '
+          const fs = require("fs");
+          for (const key of process.env.PLAIN.split(" ").filter(Boolean)) {
+            const [c, p, id] = key.split("/"), dir = `places/${c}/${p}`;
+            fs.rmSync(`${dir}/buildings/${id}.json`, { force: true });
+            for (const f of fs.existsSync(`${dir}/models`) ? fs.readdirSync(`${dir}/models`) : []) {
+              const m = JSON.parse(fs.readFileSync(`${dir}/models/${f}`, "utf8"));
+              if (m.building === id || (m.replaces ?? []).includes(id)) { fs.rmSync(`${dir}/models/${f}`); console.log("removed model", f); }
+            }
+          }'
+      - name: Prepare the places
+        working-directory: city
+        run: |
+          node ../lab/realism/patch.mjs
+          node site/scripts/prepare.mjs
+        env: { PREPARE_ONLY: "${{ matrix.group }}" }
+      - name: Take the pictures
+        working-directory: city
+        run: node ../lab/realism/shoot.mjs "$PWD" "$GITHUB_WORKSPACE/out" $PLACES
+      - id: n
+        run: echo "n=$(echo "$PLACES" | tr ' /' '-_')" >> "$GITHUB_OUTPUT"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: "${{ inputs.name }}-${{ steps.n.outputs.n }}", path: out, retention-days: 7 }
