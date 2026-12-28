@@ -9,6 +9,7 @@ on:
       only: { description: "Only these place/id landmarks (spaces). Empty takes all five", type: string }
       plain: { description: "Take these place/id landmarks back to their plain block first (spaces)", type: string }
       name: { description: Artifact name, type: string, default: realism }
+      pose: { description: "Camera rise,min distance for buildings (default 0.09,130)", type: string }
       check: { description: "Run npm run check on these places/<country>/<place> first (spaces)", type: string }
 permissions:
   contents: read
@@ -35,6 +36,7 @@ jobs:
       PLACES: ${{ matrix.group }}
       ONLY: ${{ inputs.only }}
       PLAIN: ${{ inputs.plain }}
+      POSE: ${{ inputs.pose }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { path: lab, persist-credentials: false }

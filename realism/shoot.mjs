@@ -60,7 +60,8 @@ for (const place of places) {
       let pose;
       if (info.box) {
         const [lo, hi, w, d] = info.box, h = hi - lo, wide = Math.max(w, d);
-        pose = { at: info.spot, facing, rise: 0.09, distance: Math.max(130, 2.3 * h, 1.7 * wide), height: lo + h * 0.4 };
+        const [R, D] = (process.env.POSE || "0.09,130").split(",").map(Number);
+        pose = { at: info.spot, facing, rise: R, distance: Math.max(D, 2.3 * h, 1.7 * wide), height: lo + h * 0.4 };
       } else pose = { at: info.spot, facing, rise: 0.18, distance: 2500 };
       await page.evaluate((p) => window.city.setCamera(p), pose);
       await page.waitForTimeout(400);
