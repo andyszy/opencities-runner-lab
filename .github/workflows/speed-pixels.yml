@@ -5,16 +5,18 @@ on:
       base: {type: string, required: true}
       candidate: {type: string, required: true}
       computer: {type: choice, options: [mac, linux], default: mac}
+      flight: {type: boolean, default: false}
 permissions:
   contents: read
 concurrency: speed-pixels
 jobs:
   compare:
-    runs-on: ${{ inputs.computer == 'mac' && 'macos-26' || 'ubuntu-latest' }}
+    runs-on: ${{ inputs.computer == 'mac' && 'macos-15' || 'ubuntu-latest' }}
     timeout-minutes: 120
     env:
       BASE: ${{ inputs.base }}
       HEAD_SHA: ${{ inputs.candidate }}
+      FLIGHT: ${{ inputs.flight }}
       PREPARE_ONLY: pl/warsaw fr/paris gb/london gb/fareham
     steps:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -39,6 +41,10 @@ jobs:
         run: |
           sed -i.bak 's/window.__proof = {/window.city = city; window.__proof = {/' site/scripts/frame-proof.mjs
           sed -i.bak 's/clock = 1e6/clock = 0/' site/scripts/frame-proof.mjs
+          sed -i.bak '/^  window.city = city; window.__proof = {/a\
+              fly(i) { const d=(Math.max(i,0)/120-.5)*1600/111320; city.setCamera({at:[at[0]+d,at[1]+d/Math.cos(at[0]*Math.PI/180)],facing:opening.facing+45,rise:.3,distance:600}); m.draws=m.triangles=0; step(); return [m.draws,m.triangles]; },
+          ' site/scripts/frame-proof.mjs
+          node --check site/scripts/frame-proof.mjs
           sed -i.bak '/^if (process.argv\[3\] === "home")/,$d' site/scripts/shots.mjs
           sed -i.bak 's/site + path/`http:\/\/127.0.0.1:${server.address().port}` + path/' site/scripts/shots.mjs
           if [ "$RUNNER_OS" = Linux ]; then
@@ -66,6 +72,19 @@ jobs:
                 ["across","afternoon",{distance:600,rise:.3,facing:45}],
                 ["sunset","sunset",{}], ["night","night",{}], ["street","afternoon",{}], ["street-night","night",{}]
               ]) {
+                if (name === "sunset" && process.env.FLIGHT === "true" && ["fr/paris","gb/london"].includes(place)) {
+                  for (let i=-12;i<120;i++) {
+                    const counts=await page.evaluate(i=>window.__proof.fly(i),i);
+                    if (i<0) continue;
+                    if (!counts[0]) throw Error("No flight draw");
+                    const file=`${place.split("/")[1]}-flight-${i}.png`;
+                    const data=await rgb(await page.screenshot({path:`${out}/${file}`}));
+                    if (data.length!==SIZE.width*SIZE.height*3) throw Error(file);
+                    const changed=out.endsWith("before")?null:differ(await rgb(`out/before/${file}`),data);
+                    report.push({file,counts,changed});
+                    console.log(file,counts,changed);
+                  }
+                }
                 await page.evaluate(async ({name,light,pose}) => {
                   window.city.time(light);
                   if (name === "street" && !await window.city.explore("/avatars","a")) throw Error("No street");
@@ -109,7 +128,7 @@ jobs:
         with: {name: pixels, path: out, retention-days: 7}
       - name: Require exact pixels and draw counts
         run: |
-          node -e 'const a=require("./out/before/results.json"); for(const side of ["control","after"]){const b=require(`./out/${side}/results.json`); if(b.length!==7*process.env.PREPARE_ONLY.split(" ").length||a.length!==b.length||b.some((v,i)=>v.changed!==0||v.drift||a[i].drift||v.file!==a[i].file||String(v.counts)!==String(a[i].counts)))process.exit(1)}'
+          node -e 'const a=require("./out/before/results.json"); for(const side of ["control","after"]){const b=require(`./out/${side}/results.json`); if(b.length!==7*process.env.PREPARE_ONLY.split(" ").length+(process.env.FLIGHT==="true"?240:0)||a.length!==b.length||b.some((v,i)=>v.changed!==0||v.drift||a[i].drift||v.file!==a[i].file||String(v.counts)!==String(a[i].counts)))process.exit(1)}'
       - name: Tests
         if: ${{ !cancelled() && hashFiles('out/after/results.json') != '' }}
         run: |
