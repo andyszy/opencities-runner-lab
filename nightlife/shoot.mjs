@@ -2,7 +2,6 @@
 import { createServer } from "node:http";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
-import { gzipSync } from "node:zlib";
 import { chromium } from "playwright-core";
 const [root, out, list, ...places] = process.argv.slice(2), all = JSON.parse(readFileSync(list, "utf8")), [wanted, ...mine] = (process.env.JOB ?? "").split(" ").filter(Boolean), only = [...mine, ...(process.env.ONLY?.split(" ").filter(Boolean) ?? [])];
 mkdirSync(out, { recursive: true });
@@ -15,8 +14,8 @@ const server = await new Promise((done) => { const s = createServer((q, r) => {
   if (path.endsWith("place.json")) { const p = JSON.parse(body); body = JSON.stringify({ ...p, beside: undefined, ...(variant === "before" && { lit: undefined }) }); }
   if (path.endsWith("/lights.json") && variant === "names") { const l = JSON.parse(body); body = JSON.stringify({ ...l, boards: (l.boards ?? []).filter((b) => b.name) }); }
   if (path.endsWith("/lights.json") && variant === "plain") { const l = JSON.parse(body); body = JSON.stringify({ ...l, boards: (l.boards ?? []).map((b) => (b.look === "soft" ? { ...b, look: "plain" } : b)) }); }
-  const type = TYPES[extname(path)] ?? "application/octet-stream", small = /json|javascript|wasm/.test(type), sent = small ? gzipSync(body) : body;
-  r.writeHead(200, { "content-type": type, "cache-control": "no-store", ...(small && { "content-encoding": "gzip" }) }).end(sent);
+  const type = TYPES[extname(path)] ?? "application/octet-stream", sent = body;
+  r.writeHead(200, { "content-type": type, "cache-control": "no-store" }).end(sent);
 }).listen(0, "127.0.0.1", () => done(s)); });
 const site = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--disable-dev-shm-usage"] }), costs = {};
 for (const place of places) for (variant of all[place].variants) {
@@ -35,11 +34,11 @@ for (const place of places) for (variant of all[place].variants) {
   let walking = false;
   for (const s of shots) {
     await page.evaluate((t) => window.city.time(t), s.time ?? "night");
-    if (s.walk && !walking) { globalThis.walkingNow = true; console.log(tag, "walk", await page.evaluate(async ([at, facing]) => await window.city.explore("/avatars", "a", at, facing).then((x) => `ok ${Boolean(x)}`, (e) => String(e.stack)), [s.walk, s.facing])); walking = true; globalThis.walkingNow = false; await page.waitForTimeout(15000);
+    if (s.walk && !walking) { globalThis.walkingNow = true; console.log(tag, "walk", await page.evaluate(async ([at, facing]) => { let why; for (let i = 0; i < 5; i++) { try { return `ok ${Boolean(await window.city.explore("/avatars", "a", at, facing))} after ${i}`; } catch (e) { why = String(e.stack); await new Promise((r) => setTimeout(r, 4000)); } } return why; }, [s.walk, s.facing])); walking = true; globalThis.walkingNow = false; await page.waitForTimeout(15000);
       // The avatar has landed when it is near the spot and its height has stopped changing over some frames.
       const seen = () => page.evaluate(() => ({ look: [...(globalThis.labLook ?? [1e9, 1e9, 1e9])], n: globalThis.labFrames ?? 0 }));
       let was = await seen(), calm = 0; for (let i = 0; i < 300 && calm < 3; i++) { await page.waitForTimeout(1500); const is = await seen(); if (is.n < was.n + 6) continue; calm = Math.hypot(is.look[0] - s.eye[0], is.look[2] + s.eye[1]) < 200 && Math.abs(is.look[1] - was.look[1]) < 0.05 ? calm + 1 : 0; was = is; }
-      console.log(tag, "landed", calm >= 3, was.look.map((v) => +v.toFixed(1)).join()); }
+      if (calm < 3) process.exitCode = 1; console.log(tag, "landed", calm >= 3, was.look.map((v) => +v.toFixed(1)).join()); }
     if (s.eye) await page.evaluate(([[x, y, up], [a, b, high], fov]) => { const foot = globalThis.labLook[1] - 1.4; globalThis.labEye = { at: [x, foot + up, -y], to: [a, foot + high, -b], fov }; }, [s.eye, s.to, s.fov ?? 62]);
     else await page.evaluate((c) => { globalThis.labEye = null; window.city.setCamera(c); }, s.camera);
     await page.waitForTimeout(6000); await quiet();
