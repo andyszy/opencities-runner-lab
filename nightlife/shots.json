@@ -738,5 +738,36 @@
     "fov": 58
    }
   ]
+ },
+ "us/las-vegas": {
+  "variants": [
+   "all"
+  ],
+  "shots": [
+   {
+    "name": "lake",
+    "camera": {
+     "at": [
+      36.1126,
+      -115.1719
+     ],
+     "facing": 72,
+     "distance": 720,
+     "rise": 0.27
+    }
+   },
+   {
+    "name": "lakelow",
+    "camera": {
+     "at": [
+      36.1126,
+      -115.1735
+     ],
+     "facing": 72,
+     "distance": 260,
+     "rise": 0.09
+    }
+   }
+  ]
  }
 }
