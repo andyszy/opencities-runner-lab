@@ -13,13 +13,14 @@ const server = await new Promise((done) => { const s = createServer((q, r) => {
   let body; try { body = readFileSync(join(root, "site/public", path)); } catch { return void r.writeHead(404).end(); }
   if (path.endsWith("place.json")) { const p = JSON.parse(body); body = JSON.stringify({ ...p, beside: undefined, ...(variant === "before" && { lit: undefined }) }); }
   if (path.endsWith("/lights.json") && variant === "names") { const l = JSON.parse(body); body = JSON.stringify({ ...l, boards: (l.boards ?? []).filter((b) => b.name) }); }
+  if (path.endsWith("/lights.json") && variant === "unnamed") { const l = JSON.parse(body); body = JSON.stringify({ ...l, boards: (l.boards ?? []).map((b) => (b.name ? { ...b, look: "soft", name: undefined, id: undefined, floor: undefined } : b)) }); }
   if (path.endsWith("/lights.json") && variant === "plain") { const l = JSON.parse(body); body = JSON.stringify({ ...l, boards: (l.boards ?? []).map((b) => (b.look === "soft" ? { ...b, look: "plain" } : b)) }); }
   const type = TYPES[extname(path)] ?? "application/octet-stream", sent = body;
   r.writeHead(200, { "content-type": type, "cache-control": "no-store" }).end(sent);
 }).listen(0, "127.0.0.1", () => done(s)); });
 const site = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--disable-dev-shm-usage"] }), costs = {};
 for (const place of places) for (variant of all[place].variants) {
-  if (wanted && wanted !== variant) continue;
+  if (wanted && !wanted.split("+").includes(variant)) continue;
   const shots = all[place].shots.filter((s) => (!only.length || only.includes(s.name)) && (!s.only || s.only.includes(variant)));
   if (!shots.length) continue;
   const ctx = await browser.newContext({ viewport: { width: 960, height: 640 }, reducedMotion: "reduce" }), page = await ctx.newPage(), tag = `${place.replace("/", "_")}-${variant}`;

@@ -14,7 +14,7 @@ permissions:
 jobs:
   pictures:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 80
     strategy: { fail-fast: false, max-parallel: 8, matrix: { job: "${{ fromJSON(inputs.jobs) }}" } }
     env: { SHA: "${{ inputs.sha }}", SOURCE: "${{ inputs.source }}", PLACES: "${{ inputs.places }}", ONLY: "${{ inputs.only }}", JOB: "${{ matrix.job }}" }
     steps:
@@ -28,7 +28,7 @@ jobs:
           git init -q -b main city && cd city
           if [ "$SOURCE" = upstream ]; then from=william-wei-zhu/opencities ref=main; else from=andyszy/opencities ref="refs/heads/$SOURCE"; fi
           git remote add up "https://github.com/$from.git"
-          git fetch -q --depth 50 up "$ref"
+          git fetch -q --depth 800 --filter=blob:none up "$ref"
           git checkout -q "$SHA"
           [ "$(git rev-parse HEAD)" = "$SHA" ]
       - working-directory: city
