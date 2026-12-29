@@ -47,12 +47,13 @@ jobs:
           npx next start -p 3518 > ../live.log 2>&1 &
           for p in 3517 3518; do for i in $(seq 60); do curl -fsS -o /dev/null http://localhost:$p/dev/decisions && break; sleep 1; done; done
           curl -sS -o /dev/null -w 'second visit, live: %{http_code} %{time_total}s\n' http://localhost:3518/dev/decisions
+          mkdir -p "$GITHUB_WORKSPACE/out"
           node ../../lab/dev-decisions/shoot.mjs "$GITHUB_WORKSPACE/city" "$GITHUB_WORKSPACE/out"
           curl -sSI http://localhost:3517/dev/decisions | grep -i 'x-robots\|cache-control\|content-security' || true
           curl -sSI http://localhost:3517/dev/queue | grep -i 'content-security' || true
           date -u +%FT%TZ > "$GITHUB_WORKSPACE/out/taken.txt"
       - if: always()
-        run: tail -30 city/fixture.log city/live.log || true
+        run: tail -n 40 "$GITHUB_WORKSPACE/city/fixture.log" "$GITHUB_WORKSPACE/city/live.log" || true
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: { name: dev-decisions, path: out, retention-days: 7 }
