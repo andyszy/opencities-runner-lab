@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: andyszy/opencities
-          ref: 38402d84dce073712b468b922d44642b14527e46
+          ref: f501826814e3a51a6d304dbbe6b1d322eb2613d5
           sparse-checkout: |
             packages/opencities/src/engine
             places/pl/warsaw/near
@@ -54,7 +54,7 @@ jobs:
           for(const [k,v] of Object.entries({place,index,normal,color,blade:g.attributes.position.array,tri:new Uint32Array(g.index.array),nearVertex,nearFragment,wind:grass.mesh.material.vertexShader})) save(k,v);
           const camera=new T.PerspectiveCamera(46,16/9,.04,600);
           camera.position.set(0,.5,13.05);camera.lookAt(0,.04,11.8);camera.updateMatrixWorld();
-          const uniforms={uRadius:5,uFar:1900,modelMatrix:model.elements,viewMatrix:camera.matrixWorldInverse.elements,projectionMatrix:camera.projectionMatrix.elements,cameraPosition:camera.position.toArray()};
+          const uniforms={uRadius:grass.mesh.material.uniforms.uRadius.value,uFar:1900,modelMatrix:model.elements,viewMatrix:camera.matrixWorldInverse.elements,projectionMatrix:camera.projectionMatrix.elements,cameraPosition:camera.position.toArray()};
           for(const [k,{value:v}] of Object.entries(buildLight().uniforms))if(v!=null)uniforms[k]=v.toArray?.()??v;
           save('data.json',JSON.stringify({uniforms,frames}));
           JS
