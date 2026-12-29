@@ -1,0 +1,23 @@
+name: Certificate titles
+# Reads today's headline of each certificate from the live site, for a trial of suggested headlines. No secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      paths: { description: "USER/NUMBER, separated by spaces", type: string, required: true }
+permissions:
+  contents: read
+jobs:
+  titles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env: { PATHS: "${{ inputs.paths }}" }
+    steps:
+      - run: |
+          mkdir out
+          for p in $PATHS; do
+            [[ "$p" =~ ^[A-Za-z0-9-]+/[0-9]+$ ]] || continue
+            t=$(curl -sL "https://opencities.dev/contributors/$p" | grep -o '<meta property="og:title" content="[^"]*"' | head -1 | sed 's/.*content="//;s/"$//')
+            printf '%s\t%s\n' "$p" "$t" | tee -a out/titles.tsv
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: titles, path: out, retention-days: 3 }
