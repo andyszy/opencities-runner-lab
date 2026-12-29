@@ -52,6 +52,7 @@ async function keep(page, file) {
   return { settled, seconds: (Date.now() - start) / 1000 };
 }
 const counting = () => {
+  window.framesSeen = 0; { const tick = () => { window.framesSeen++; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
   const m = (window.measured = { buffers: 0, triangles: 0, draws: 0, textures: 0 }), GL = WebGL2RenderingContext.prototype, sizes = new WeakMap(), bound = {};
   const over = (name, before) => { const old = GL[name]; GL[name] = function (...a) { before(...a); return old.apply(this, a); }; };
   over("bindBuffer", (t, b) => { bound[t] = b; });
@@ -88,6 +89,32 @@ try {
     // Only the street, in a fresh page, at three moments: whether roaming grows its leafy trees as before.
     if (process.env.STREET_ONLY === "true") {
       const [, pose] = spots[place].find(([, p]) => p?.walk);
+      // Walking after the map's own leafy trees, and in a fresh page: the walker's leafy trees after the same number of frames.
+      for (const first of [false, true]) {
+        const { page, context } = await open(place, true);
+        if (first) {
+          const near = spots[place].find(([n, p, t]) => n.endsWith("-low") && !t)?.[1];
+          await page.evaluate((p) => window.city.setCamera(p), near);
+          await page.waitForFunction(() => !document.querySelector("[data-growing]"), null, { timeout: 900_000 }).catch(() => console.log("canopy still growing"));
+          console.log("canopy grown");
+        }
+        const ok = await page.evaluate(([at, f]) => window.city.explore("/avatars", "a", at, f).then(() => { window.framesSeen = 0; return true; }, (e) => String(e)), [pose.walk, pose.facing]);
+        console.log(first ? "after canopy" : "fresh", "explore", ok);
+        for (const frames of [20, 60, 120]) {
+          const r = await page.evaluate(async (frames) => {
+            while (window.framesSeen < frames) await new Promise(requestAnimationFrame);
+            const m = window.measured; m.draws = m.triangles = 0; await new Promise(requestAnimationFrame);
+            return { draws: m.draws, triangles: m.triangles };
+          }, frames).catch((e) => ({ error: e.message.split("\n")[0] }));
+          console.log(first ? "after canopy" : "fresh", "frames", frames, JSON.stringify(r));
+          stats.push({ side, place, spot: "street", first, frames, ...r });
+        }
+        const cdp = await context.newCDPSession(page);
+        const shot = await Promise.race([cdp.send("Page.captureScreenshot", { format: "png" }), new Promise((r) => setTimeout(() => r(null), 600_000))]);
+        if (shot) writeFileSync(`${out}/${short}-street-${first ? "after-canopy" : "fresh"}.png`, Buffer.from(shot.data, "base64"));
+        await context.close();
+      }
+      continue;
       const { page, context } = await open(place, true);
       const ok = await page.evaluate(([at, f]) => window.city.explore("/avatars", "a", at, f).then(() => true, (e) => String(e)), [pose.walk, pose.facing]);
       console.log("explore", ok);
