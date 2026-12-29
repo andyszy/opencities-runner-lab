@@ -21,6 +21,8 @@ jobs:
         with:
           node-version: 22
       - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1-mesa-dev libgl1-mesa-dri fonts-dejavu-core
           python -m pip install -q moderngl numpy pillow imageio-ffmpeg
           mkdir -p capture/out
           cd capture
