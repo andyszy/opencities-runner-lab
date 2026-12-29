@@ -43,10 +43,10 @@ jobs:
               dir="out/${rev:0:7}/$(dirname "$target")"
               timeout 210 node site/scripts/linux-shots.mjs "$dir" "$target"
               test -s "$dir/side-4.png"
+            done
             kill "$server"
             wait "$server" || true
             trap - EXIT
-          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
