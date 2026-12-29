@@ -1,0 +1,119 @@
+name: Street plate pairs
+on:
+  workflow_dispatch:
+    inputs:
+      head:
+        required: true
+        type: string
+      base:
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency: street-plate-pairs
+jobs:
+  pairs:
+    runs-on: macos-15
+    timeout-minutes: 55
+    env:
+      HEAD_SHA: ${{ inputs.head }}
+      BASE_SHA: ${{ inputs.base }}
+      PREPARE_ONLY: fr/paris gb/london jp/osaka kr/seoul pl/warsaw ca/ottawa ca/calgary ca/toronto br/sao-paulo br/brasilia br/rio-de-janeiro in/mumbai
+    steps:
+      - run: '[[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: andyszy/opencities
+          ref: ${{ inputs.head }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: |
+          git fetch --depth=1 https://github.com/william-wei-zhu/opencities.git "$BASE_SHA"
+          npm ci --no-audit --no-fund
+          npx playwright-core install chromium
+          mkdir -p out site/public/avatars/clips
+          for asset in a.glb clips/{idle,run,jump}.glb; do curl --retry 3 -fsSL "https://opencities.dev/avatars/$asset" -o "site/public/avatars/$asset"; done
+      - name: Photograph the same mounted posts from street height
+        shell: bash
+        run: |
+          cat > shoot.mjs <<'JS'
+          import {serve} from './site/scripts/frames.mjs';
+          import {chromium} from 'playwright-core';
+          import {readFileSync, writeFileSync} from 'node:fs';
+          import {spawnSync} from 'node:child_process';
+          const server=await serve('.'), SITE=`http://127.0.0.1:${server.address().port}`, side=process.argv[2];
+          if(process.argv[3]==='speed'){
+            const result=spawnSync('npm',['run','speed','--','fr/paris','gb/london'],{env:{...process.env,SITE},stdio:'inherit',timeout:240000});
+            console.log('speed exit',result.status); server.close(); process.exit(0);
+          }
+          const browser=await chromium.launch({headless:false,args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=metal']});
+          const locations=side==='after'?{}:JSON.parse(readFileSync('out/positions.json'));
+          try {
+            for(const id of process.env.PREPARE_ONLY.split(' ').slice(2)){
+              const page=await browser.newPage({viewport:{width:1200,height:720}});
+              page.on('pageerror',e=>console.error(id,e.message));
+              try {
+                await page.goto(SITE+'/blank.html');
+                const s=side==='after'?JSON.parse(readFileSync(`places/${id}/signs.json`)):null;
+                const [a,b]=JSON.parse(readFileSync(`places/${id}/place.json`)).center;
+                const dist=([x,y])=>Math.hypot(x-a,y-b);
+                const at=s?s.corners.filter(c=>!c[6]&&(!['kr/seoul','jp/osaka','in/mumbai'].includes(id)||s.names[c[2]].length>1||s.names[c[4]].length>1)).sort((x,y)=>dist(x)-dist(y))[0].slice(0,2):locations[id].at;
+                console.log(side,id,at);
+                await page.evaluate(async ({id,at})=>{
+                  document.body.innerHTML='<main style="position:fixed;inset:0"></main>';
+                  const {mountCity}=await import('/opencities.js');
+                  window.city=await new Promise((onReady,onError)=>mountCity('main',{place:id,base:'/places',onReady,onError}));
+                  if(performance.getEntriesByType('resource').some(r=>/signs\.json|\.woff2|street-signs/.test(r.name)))throw Error('early sign fetch');
+                  window.walker=await city.explore('/avatars','a',at,0);
+                  walker.setView('first');
+                },{id,at});
+                if(s){
+                  await page.waitForFunction(()=>window.posts?.length>0,null,{timeout:45000});
+                  await page.waitForTimeout(2800);
+                  const target=await page.evaluate(()=>{
+                    const {x,z}=walker.at;
+                    return posts.filter(p=>!p.station).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
+                  });
+                  console.log(id,s.names[target.index],target.style);
+                  locations[id]={at,target};
+                  writeFileSync('out/positions.json',JSON.stringify(locations));
+                }
+                await page.evaluate(p=>{window.target=p},locations[id].target);
+                for(const time of ['afternoon','night']){
+                  await page.evaluate(t=>city.time(t),time);
+                  await page.waitForTimeout(4000);
+                  await page.screenshot({path:`out/${id.split('/')[1]}-${time}-${side}.jpg`,quality:93});
+                }
+                console.log(id,await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/signs\.json|\.woff2|street-signs/.test(r.name)).map(r=>[r.name.split('/').pop(),r.encodedBodySize])));
+              } catch(e){console.error(id,e);process.exitCode=1} finally {await page.close()}
+            }
+          } finally {await browser.close();server.close()}
+          JS
+          fail=0
+          for side in after before; do
+            if [ "$side" = before ]; then git restore --source="$BASE_SHA" --worktree packages/opencities/src places; fi
+            node site/scripts/prepare.mjs
+            wc -c site/public/viewer/*.js > "out/$side-bytes.txt"
+            node shoot.mjs "$side" speed 2>&1 | tee "out/$side-speed.txt"
+            python3 - <<'PY'
+          from pathlib import Path
+          root=Path("packages/opencities/src/engine")
+          for f,needle,extra in [
+            ('explore/street-signs.ts','const first = m.plates[0];','(window.posts ??= []).push(...m.plates);'),
+            ('view.ts','look.copy(person.step(dt, camera));','if(window.target){const p=window.target;camera.position.set(p.x+2.8*p.nx,p.y-1.42,p.z+2.8*p.nz);look.set(p.x,p.y,p.z);camera.lookAt(look);camera.updateMatrixWorld();}')]:
+            p=root/f
+            s=p.read_text()
+            assert needle in s
+            p.write_text(s.replace(needle, needle+extra))
+          PY
+            node site/scripts/prepare.mjs
+            node shoot.mjs "$side" || fail=1
+          done
+          exit "$fail"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: street-pairs
+          path: out/
