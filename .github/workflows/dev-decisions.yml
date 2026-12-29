@@ -1,0 +1,58 @@
+name: Dev decisions
+# Builds a branch of andyszy/opencities and takes pictures of /dev/decisions: once from the twelve items of the reference board (dev-decisions/fixture.json),
+# once from GitHub with this workflow's own read-only token. Treat artifacts as untrusted.
+on:
+  workflow_dispatch:
+    inputs:
+      sha: { description: The full SHA to build, type: string, required: true }
+      branch: { description: Its branch of andyszy/opencities, type: string, required: true }
+permissions:
+  contents: read
+env:
+  SHA: ${{ inputs.sha }}
+  BRANCH: ${{ inputs.branch }}
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { path: lab, persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Get the code at its exact SHA
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ && "$BRANCH" =~ ^[a-z0-9-]+$ ]]
+          git init -q -b main city && cd city
+          git remote add up https://github.com/andyszy/opencities.git
+          git fetch -q --depth 1 up "refs/heads/$BRANCH"
+          [ "$(git rev-parse FETCH_HEAD)" = "$SHA" ]
+          git checkout -q -B main FETCH_HEAD
+      - working-directory: city
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright-core install --with-deps chromium
+      - name: Build the site
+        working-directory: city/site
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: |
+          node scripts/prepare.mjs
+          node scripts/merged.mjs
+          npx next build
+      - name: Take the pictures
+        working-directory: city/site
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: |
+          DECISIONS_FIXTURE="$GITHUB_WORKSPACE/lab/dev-decisions/fixture.json" npx next start -p 3517 > ../fixture.log 2>&1 &
+          npx next start -p 3518 > ../live.log 2>&1 &
+          for p in 3517 3518; do for i in $(seq 60); do curl -fsS -o /dev/null http://localhost:$p/dev/decisions && break; sleep 1; done; done
+          curl -sS -o /dev/null -w 'second visit, live: %{http_code} %{time_total}s\n' http://localhost:3518/dev/decisions
+          node ../../lab/dev-decisions/shoot.mjs "$GITHUB_WORKSPACE/city" "$GITHUB_WORKSPACE/out"
+          curl -sSI http://localhost:3517/dev/decisions | grep -i 'x-robots\|cache-control\|content-security' || true
+          curl -sSI http://localhost:3517/dev/queue | grep -i 'content-security' || true
+          date -u +%FT%TZ > "$GITHUB_WORKSPACE/out/taken.txt"
+      - if: always()
+        run: tail -30 city/fixture.log city/live.log || true
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: dev-decisions, path: out, retention-days: 7 }

@@ -1,0 +1,357 @@
+[
+  {
+    "id": "pr-1053",
+    "number": 1053,
+    "title": "Remember every roof at a busy spot",
+    "author": "jgerell",
+    "sha": "81e38a2da6ee203cf937395377dd6dea961e12e2",
+    "kind": "engine",
+    "summary": "Where more than 12 pieces of buildings overlap, the viewer forgot roofs and made them again at every step; now it remembers them. You decide whether this change to every city lands.",
+    "evidence": [
+      "Checks green. Claude left it to a person, and its question is answered on the pull request.",
+      "Second model: nothing found.",
+      "Author's timings, opens / longest freeze: London 1237/110 to 1274/109 ms, Copenhagen 735/88 to 759/100, New York 1173/100 to 1184/99.",
+      "Copenhagen fully loaded once took 5774 ms instead of 4648. Two new runs took 4868 and 4891, so that was noise."
+    ],
+    "risk": "It uses a little more memory at crowded spots. The timings are the author's, not ours.",
+    "recommendation": "go",
+    "why": "A small safeguard with no visible change.",
+    "options": [
+      "Go",
+      "Not yet",
+      "No"
+    ],
+    "pictures": [
+      {
+        "path": "1053-london.jpg",
+        "caption": "London, before and after. They should look the same."
+      }
+    ],
+    "blocked_by": "Main has to be green again first (#1090)."
+  },
+  {
+    "id": "pr-928",
+    "number": 928,
+    "title": "Read a city's own list of litter bins, and give metal-clad offices their windows",
+    "author": "ThomasBuu",
+    "sha": "7d55b805d22d3e53dc40792c632e3bc005d29b5b",
+    "kind": "builder",
+    "summary": "Four small changes to the shared builder that the next Strasbourg pull request needs. You decide whether metal-clad offices of 4 to 9 floors get windows in every place when it is next rebuilt.",
+    "evidence": [
+      "All checks and Claude green, and 34 of 34 tests pass.",
+      "No place changes now. Windows used to start at 10 floors on metal buildings.",
+      "No other city uses the new options.",
+      "Second model: three rare points, none needed before landing. One is that tanks or silos marked with 4 or more floors would get windows."
+    ],
+    "risk": "A metal building without real windows could get some after a rebuild.",
+    "recommendation": "go",
+    "why": "Offices look more like offices, and nothing changes until a rebuild.",
+    "options": [
+      "Go",
+      "Not yet",
+      "No"
+    ],
+    "pictures": [],
+    "blocked_by": "Main has to be green again first (#1090)."
+  },
+  {
+    "id": "pr-1050",
+    "number": 1050,
+    "title": "Close city and building pull requests that wait a week for their contributor",
+    "author": "zhou-boxuan",
+    "sha": "116dcc896ea93eee3157ef8b33119ba7b2051ec6",
+    "kind": "rule",
+    "summary": "A daily job reminds contributors who haven't answered a review, and closes a city or building pull request after a week of silence. You decide whether you want that rule.",
+    "evidence": [
+      "Off until someone sets STALE to on, so landing it changes nothing yet.",
+      "All four problems I found are fixed: reopening and edits count as an answer, for example.",
+      "Checks green. Claude: safe, and a policy choice.",
+      "The second model has not reread the newest commits."
+    ],
+    "risk": "Once on, it could close work of someone who is only slow. They can reopen it.",
+    "recommendation": "go",
+    "why": "It keeps the queue honest, and it stays off until you turn it on.",
+    "options": [
+      "Go, but leave it off",
+      "Go, and turn it on",
+      "Not yet",
+      "No"
+    ],
+    "pictures": [],
+    "blocked_by": "A short second-model reread of the newest commits. Main has to be green again first (#1090)."
+  },
+  {
+    "id": "pr-968",
+    "number": 968,
+    "title": "Use mapped sidewalks for walking and street paving in Rouen",
+    "author": "omartineau",
+    "sha": "5365a16291bf462fb225eed0382b38338141c16e",
+    "kind": "engine",
+    "summary": "Sidewalks that the map knows are now drawn and walked on at their real place, in Rouen first; other cities can choose it later. You decide whether this new way of drawing streets lands.",
+    "evidence": [
+      "Spots where the walking surface stood over 15 cm above the road: 523 of 1,917 before, 0 after.",
+      "Opens / longest freeze: Rouen 980/89 to 978/86 ms, Paris 1007/109 to 1017/109, London 1313/118 to 1306/117.",
+      "First visits: 1027/104 to 1013/106, 1053/110 to 1039/113, 1348/138 to 1344/133 ms.",
+      "Checks and Claude green. Second model: nothing open."
+    ],
+    "risk": "It touches the street code that #1040 also changes, so the second of the two needs a reread.",
+    "recommendation": "go",
+    "why": "It fixes a real walking problem and costs no speed.",
+    "options": [
+      "Go",
+      "Not yet",
+      "No"
+    ],
+    "pictures": [
+      {
+        "path": "968-quay-before.jpg",
+        "caption": "Quay in Rouen, before."
+      },
+      {
+        "path": "968-quay-after.jpg",
+        "caption": "Quay in Rouen, after. The difference is small here; the gain is mostly in where you walk."
+      },
+      {
+        "path": "968-paris-after.jpg",
+        "caption": "Paris, after. It should look as it does now."
+      }
+    ],
+    "blocked_by": "My reread, because Rouen's quays changed with #950. Main has to be green again first (#1090)."
+  },
+  {
+    "id": "pr-1040",
+    "number": 1040,
+    "title": "Give the browser time to draw while entering street mode",
+    "author": "Grimnoth",
+    "sha": "a31424cb3b4f850dd8b1917e6337427c90e31606",
+    "kind": "engine",
+    "summary": "Getting ready to walk is split into smaller steps, so the picture freezes for less time, but the controls sometimes answer later. You decide whether that trade is worth it.",
+    "evidence": [
+      "Longest gap: Washington 434 to 265 ms, Washington first visit 508 to 330, Paris 365 to 266, London 789 to 429.",
+      "Controls answer after: Washington 675 to 688 ms, Washington first visit 662 to 675, Paris 771 to 932, London 1658 to 1789.",
+      "Checks green. Second model: nothing that holds it up."
+    ],
+    "risk": "In Paris the controls answer 0.16 s later. It overlaps #968 in two files.",
+    "recommendation": "go",
+    "why": "Freezes become much shorter for a small extra wait.",
+    "options": [
+      "Go: shorter freezes are worth it",
+      "Not yet",
+      "No: keep the controls faster"
+    ],
+    "pictures": [
+      {
+        "path": "1040-street.jpg",
+        "caption": "Top row before, bottom row after. They should look the same."
+      }
+    ],
+    "blocked_by": "Whichever of #968 and #1040 lands second needs a merge and a reread. Main has to be green again first (#1090)."
+  },
+  {
+    "id": "pr-872",
+    "number": 872,
+    "title": "Improve the longest freeze after a city opens by 80% in London and 74% in Warsaw",
+    "author": "trxphxle",
+    "sha": "260d6cd5cb62b10e61b7e922606906b1262952e4",
+    "kind": "engine",
+    "summary": "The list of building facts is now read in small steps, so the map no longer freezes just after it opens. You decide whether this change to every city lands.",
+    "evidence": [
+      "Earlier first visits on butter, longest freeze: London 819/865/854 to 137/135/128 ms.",
+      "Paris 217/216/218 to 199/117/104 ms. Warsaw 914/959/960 to 199/193/227.",
+      "Those numbers are from before #1006 changed the hills. New ones are running on the Mac mini now.",
+      "My reread after merging main: nothing open.",
+      "No picture: nothing should look different. The author linked the same picture file in #872 and #880, so it can't show which of the two it proves."
+    ],
+    "risk": "Two of the old first visits sat at 199 ms and one at 227, against a limit of 200.",
+    "recommendation": "not yet",
+    "why": "It is the biggest speed gain in the queue, but it needs the new timing first.",
+    "options": [
+      "Go if the new timing is good",
+      "Not yet",
+      "No"
+    ],
+    "pictures": [],
+    "blocked_by": "The new timing, then main merged in once more. Main has to be green again first (#1090)."
+  },
+  {
+    "id": "pr-880",
+    "number": 880,
+    "title": "Improve how soon a city opens on a phone connection: Paris by 13%, Warsaw by 15%",
+    "author": "trxphxle",
+    "sha": "db563e9ee63169f1e7ead1886c215d72cd5a354b",
+    "kind": "engine",
+    "summary": "Cities appear sooner on a slow connection because more is fetched at once, but in Paris the longest freeze gets longer. You decide whether opening sooner is worth that.",
+    "evidence": [
+      "Paris, slow connection: opens in 2763 to 1629 ms, and the median longest freeze goes from 248 to 371 ms.",
+      "London, slow connection: opens in 3383 to 2376 ms, freeze 890 to 843.",
+      "London, first visit: opens in 1445 to 1303 ms, freeze 146 to 126.",
+      "Checks green. Claude left it to a person.",
+      "No picture: nothing should look different. The author linked the same picture file in #872 and #880, so it can't show which of the two it proves."
+    ],
+    "risk": "Paris is over the 200 ms freeze limit on a slow connection, and gets further over it.",
+    "recommendation": "not yet",
+    "why": "Measure again after #872, which may take the freeze away.",
+    "options": [
+      "Not yet: measure again after #872",
+      "Go: opening sooner is worth it",
+      "No"
+    ],
+    "pictures": [],
+    "blocked_by": "#872 first."
+  },
+  {
+    "id": "pr-915",
+    "number": 915,
+    "title": "Give rivers, lakes and the sea ripples, sun glints and the sky's reflection",
+    "author": "luisns",
+    "sha": "c71d47075b80455737b67461c56e1998ba589798",
+    "kind": "engine",
+    "summary": "Water in every city gets ripples, sun glints and a reflection of the sky. You decide whether you like the look.",
+    "evidence": [
+      "Clear from low down by day, strongest in rain, and almost no difference from high up.",
+      "In rain I see a regular crosshatch pattern in the water.",
+      "A typical frame takes 0.1 to 0.5 ms longer. Cardiff took 0.8 ms longer before the last fix.",
+      "The second model has not reread the last two-line fix."
+    ],
+    "risk": "The pattern in rain may look artificial, and it shows in every city with water.",
+    "recommendation": "not yet",
+    "why": "The daytime water is better; I would ask for a softer pattern in rain first.",
+    "options": [
+      "Yes, I like it",
+      "Soften the pattern in rain first",
+      "No"
+    ],
+    "pictures": [
+      {
+        "path": "915-day.jpg",
+        "caption": "Columns are pairs, main then new: Paris, London, Valdivia, Cardiff. Rows: low by day, low at night, from above by day, from above at night, rain."
+      }
+    ],
+    "blocked_by": "A short second-model reread of the last fix. Main has to be green again first (#1090)."
+  },
+  {
+    "id": "pr-1028",
+    "number": 1028,
+    "title": "Add Yerba Buena, Tucumán",
+    "author": "gonzalolebron",
+    "sha": "e37499ad9222a13c7b48aa31413208605064392d",
+    "kind": "place",
+    "summary": "A new city beside San Miguel de Tucumán, with one small change in the builder file that the two share. You decide whether it lands once walking between them is checked.",
+    "evidence": [
+      "3,694 buildings. 108 MB of shapes, 70 MB page, 1.15 MB to open: all well within the limits.",
+      "Checks green. Claude was unsure, and that is answered on the pull request.",
+      "Second model: nothing to fix.",
+      "The Cristo Bendicente statue is left out because of copyright; only its terrace is drawn."
+    ],
+    "risk": "Nobody has yet checked that you can walk from one city into the other.",
+    "recommendation": "go",
+    "why": "A complete new city; only the crossing is left to check.",
+    "options": [
+      "Go once the crossing works",
+      "Not yet",
+      "No"
+    ],
+    "pictures": [
+      {
+        "path": "1028-opening.jpg",
+        "caption": "The opening view."
+      },
+      {
+        "path": "1028-tour.jpg",
+        "caption": "The author's tour of the five landmarks."
+      }
+    ],
+    "blocked_by": "The crossing check, both ways. Main has to be green again first (#1090)."
+  },
+  {
+    "id": "pr-1046",
+    "number": 1046,
+    "title": "Add Guangzhou, Guangdong",
+    "author": "tongtongflyaway",
+    "sha": "7036f3354472fe720bfc457b5a147c8a7283669b",
+    "kind": "rule",
+    "summary": "Most houses come from an openly licensed research dataset whose authors say they traced them from Google Earth images. You decide whether our rule against copying from Google also covers such a dataset.",
+    "evidence": [
+      "76,998 houses come from that dataset (Shi et al. 2023, CC BY 4.0, through Overture), and 23,881 from OpenStreetMap.",
+      "Our first rule on sources: never copy or trace anything from Google Earth.",
+      "Checks and Claude green, and the speed is within the limits.",
+      "Four smaller things also wait for the author."
+    ],
+    "risk": "Saying yes sets the rule for every East Asian city. Saying no leaves Guangzhou with far fewer houses.",
+    "recommendation": "no",
+    "why": "The license is open, but the outlines still come from Google Earth, and that is our first rule.",
+    "options": [
+      "Leave the houses out",
+      "Allow the dataset",
+      "Ask William"
+    ],
+    "pictures": [
+      {
+        "path": "1046-opening.jpg",
+        "caption": "The opening view, with the added houses."
+      },
+      {
+        "path": "1046-chen.jpg",
+        "caption": "The Chen Clan hall, with added houses around it."
+      }
+    ],
+    "blocked_by": "The author's four smaller fixes, whatever you choose."
+  },
+  {
+    "id": "pr-917",
+    "number": 917,
+    "title": "Show model details when selecting buildings without OpenStreetMap IDs",
+    "author": "UrbanVoxel",
+    "sha": "a7a43d0ff2c5160dc09946b3e5231ad2a83f9ee2",
+    "kind": "site",
+    "summary": "Visitors could tap a house that OpenStreetMap doesn't know, and see its estimated height and colors and a link to share. You decide whether the site should offer that.",
+    "evidence": [
+      "The contributor wants people to be able to share a link to one house.",
+      "Nothing on main needs it yet.",
+      "It adds 13 lines of text in each of 20 languages."
+    ],
+    "risk": "Visitors may take estimates for facts, although they are marked as estimates.",
+    "recommendation": "not yet",
+    "why": "It is extra site to maintain that no place uses yet.",
+    "options": [
+      "Yes, build it in",
+      "Not yet",
+      "No"
+    ],
+    "pictures": [
+      {
+        "path": "917-picked.jpg",
+        "caption": "New: a tapped house without a name."
+      },
+      {
+        "path": "917-bursa-after.jpg",
+        "caption": "A known building, after. Its page should look as it does now."
+      }
+    ],
+    "blocked_by": "If yes, a full review."
+  },
+  {
+    "id": "pr-285",
+    "number": 285,
+    "title": "Glasgow's stone colors in the project's history",
+    "author": "kovashikawa",
+    "sha": "8d33ec22ac43e9fdcff03111808d4b0f24e3c1c3",
+    "kind": "rule",
+    "summary": "Glasgow is merged, but as an ordinary merge instead of one squashed commit, so an early file made from records with non-commercial terms stayed in the history. You decide whether to leave the history alone.",
+    "evidence": [
+      "23 commits of the branch are on main.",
+      "The file was replaced before the merge (061515b5, then 718cac16), and today's files are clean.",
+      "Removing it means rewriting main, which breaks every clone, fork and open pull request."
+    ],
+    "risk": "The old file can still be found by someone who reads the history.",
+    "recommendation": "no",
+    "why": "Leave it and write a note; a rewrite would hurt every contributor.",
+    "options": [
+      "Leave the history and note it",
+      "Rewrite main",
+      "Ask William"
+    ],
+    "pictures": [],
+    "blocked_by": ""
+  }
+]
