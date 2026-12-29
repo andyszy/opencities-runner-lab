@@ -1,0 +1,30 @@
+name: Garden landing checks
+on:
+  push:
+    branches: [garden-landing-1229]
+permissions:
+  contents: read
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        phase: [places, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: andyszy/opencities
+          ref: 2f9370514bf5e390ff1cf95f4c4d3195f69d3f42
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+        if: matrix.phase == 'places'
+      - run: npm run neighbors
+        if: matrix.phase == 'places' && !cancelled()
+      - run: npm test
+        if: matrix.phase == 'tests'
