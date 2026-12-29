@@ -32,3 +32,8 @@ jobs:
       - working-directory: city
         if: always()
         run: for p in $PLACES; do npm run check -- places/$p || exit 1; done
+      - name: The review loads with only site/scripts and .github, as its job checks them out
+        if: always()
+        run: |
+          mkdir -p /tmp/sparse/site && cp -r city/site/scripts /tmp/sparse/site/ && cp -r city/.github /tmp/sparse/
+          cd /tmp/sparse && node -e 'import("./site/scripts/claude-review.mjs").then((m) => console.log("loaded", Object.keys(m).join(" ")))'
