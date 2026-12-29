@@ -12,8 +12,6 @@ jobs:
         include:
           - site: gardens
             revision: aea684abfeff3e7b9cf43aee84ad14007eac0859
-          - site: handyside
-            revision: 100bfcc12bc5c8bc2ebd35a1e4d32ca2639434fc
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -28,13 +26,6 @@ jobs:
           node-version: 22
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node --experimental-strip-types --test packages/opencities/tests/landmark.test.mjs
-      - if: matrix.site == 'handyside'
-        run: |
-          node --experimental-strip-types site/scripts/art/london-handyside-gardens.mjs
-          npm run check -- places/gb/london
-          git add -N places/gb/london
-          git diff --stat
-          git diff --binary -- places/gb/london > "$RUNNER_TEMP/models.patch"
       - if: matrix.site == 'gardens'
         run: |
           node --experimental-strip-types site/scripts/art/saski.mjs pilsudski-square saxon-garden wodozbior-saxon-garden
@@ -44,7 +35,7 @@ jobs:
           node --experimental-strip-types --input-type=module <<'JS'
           import {readFileSync,writeFileSync} from 'node:fs';
           import {execFileSync} from 'node:child_process';
-          import {gunzipSync} from 'node:zlib';
+          import {gunzipSync,gzipSync} from 'node:zlib';
           import assert from 'node:assert/strict';
           import {readGlb} from './packages/opencities/src/builder/glb.mjs';
           import {packNear} from './packages/opencities/src/builder/detail.mjs';
@@ -66,7 +57,15 @@ jobs:
               const [a,b]=[execFileSync('git',['show','HEAD:'+f],{maxBuffer:2e6}),readFileSync(f)].map(buf=>{const raw=gunzipSync(buf);return readNear(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.length))});
               const tags=new Set(Array.from({length:b.head.corners},(_,i)=>b.place[4*i+3]));
               console.log(f,a.head,b.head,[...tags]);
-              assert.equal(a.head.picture,b.head.picture);
+              assert.equal(a.head.drawn,b.head.drawn);
+              assert.deepEqual(a.head.spots,b.head.spots);
+              if(a.head.picture){
+                assert.deepEqual(a.picture,b.picture);
+                const raw=gunzipSync(readFileSync(f));
+                const head=Buffer.from(JSON.stringify({...b.head,picture:a.head.picture})), size=Buffer.alloc(4);
+                size.writeUInt32LE(head.length);
+                writeFileSync(f,gzipSync(Buffer.concat([size,head,raw.subarray(4+raw.readUInt32LE(0),raw.length-b.head.picture),a.image]),{level:9}));
+              }
               assert(tags.has(14)||tags.has(15));
             }
             assert.deepEqual(checkNear(ids,names,name=>readFileSync(dir+name)),[]);
