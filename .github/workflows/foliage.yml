@@ -8,6 +8,7 @@ on:
       after: { description: Commit on andyszy/opencities, full SHA, type: string, required: true }
       pr: { description: "Pull request to merge into both, as number:head-sha", type: string }
       places: { description: "Places as a JSON list", type: string, required: true }
+      street_only: { description: Only the street in a fresh page, type: boolean, default: false }
       sides: { description: "Sides as a JSON list", type: string, default: '["before","after"]' }
 permissions:
   contents: read
@@ -51,7 +52,7 @@ jobs:
           mkdir -p site/public/avatars/clips && for f in a.glb clips/idle.glb clips/run.glb clips/jump.glb clips/fly.glb; do curl -sfL -o site/public/avatars/$f https://opencities.dev/avatars/$f || echo "no $f"; done
           mkdir -p $GITHUB_WORKSPACE/out/$SIDE
           ls -l site/public/opencities.js site/public/viewer/*.js | awk '{print $5, $9}' > $GITHUB_WORKSPACE/out/$SIDE/bundle.txt
-          ROOT=$PWD OUT=$GITHUB_WORKSPACE/out/$SIDE node ../lab/foliage/shots.mjs $PLACE
+          STREET_ONLY=${{ inputs.street_only }} ROOT=$PWD OUT=$GITHUB_WORKSPACE/out/$SIDE node ../lab/foliage/shots.mjs $PLACE
       - id: name
         if: always()
         run: echo "n=foliage-$SIDE-${PLACE//\//-}" >> $GITHUB_OUTPUT

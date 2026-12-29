@@ -85,6 +85,22 @@ try {
   console.log("chip", chip);
   for (const place of process.argv.slice(2)) {
     const short = place.split("/")[1];
+    // Only the street, in a fresh page, at three moments: whether roaming grows its leafy trees as before.
+    if (process.env.STREET_ONLY === "true") {
+      const [, pose] = spots[place].find(([, p]) => p?.walk);
+      const { page, context } = await open(place, true);
+      const ok = await page.evaluate(([at, f]) => window.city.explore("/avatars", "a", at, f).then(() => true, (e) => String(e)), [pose.walk, pose.facing]);
+      console.log("explore", ok);
+      for (const s of [60, 120, 240]) {
+        await page.waitForTimeout(s === 240 ? 120_000 : 60_000);
+        const cdp = await context.newCDPSession(page);
+        const shot = await Promise.race([cdp.send("Page.captureScreenshot", { format: "png" }), new Promise((r) => setTimeout(() => r(null), 600_000))]);
+        if (shot) writeFileSync(`${out}/${short}-street-${s}.png`, Buffer.from(shot.data, "base64"));
+        console.log(short, "street", s, shot ? "frame" : "NO FRAME");
+      }
+      await context.close();
+      continue;
+    }
     // Pictures, with reduced motion as the picture commands of a pull request use.
     {
       const { page, context } = await open(place, true);
@@ -130,6 +146,6 @@ try {
 } finally { await browser.close(); }
 writeFileSync(`${out}/stats-${tag}.json`, JSON.stringify(stats, null, 1));
 // The usual speed table, as a slow phone with software drawing: sizes are exact, times are not.
-const speed = spawnSync("node", [`${root}/site/scripts/speed.mjs`, ...process.argv.slice(2)], { cwd: root, env: { ...process.env, SITE: site, SIZES: `${out}/speed-${tag}.json` }, encoding: "utf8", timeout: 40 * 60_000 });
+const speed = process.env.STREET_ONLY === "true" ? { stdout: "", stderr: "" } : spawnSync("node", [`${root}/site/scripts/speed.mjs`, ...process.argv.slice(2)], { cwd: root, env: { ...process.env, SITE: site, SIZES: `${out}/speed-${tag}.json` }, encoding: "utf8", timeout: 40 * 60_000 });
 console.log(speed.stdout, speed.stderr);
 server.close();
