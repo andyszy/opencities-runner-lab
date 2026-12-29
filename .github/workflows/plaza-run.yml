@@ -1,0 +1,33 @@
+name: Check Flatiron planters
+on:
+  push:
+    branches: [flatiron-check-1229]
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: andyszy/opencities
+          ref: 85ab3bf69e4ef592eeef00e6f07889311d1ec963
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          node --experimental-strip-types site/scripts/art/flatiron-plaza-planters.mjs "$RUNNER_TEMP/flatiron.glb"
+          npm run check -- places/us/new-york
+          node --experimental-strip-types --test packages/opencities/tests/landmark.test.mjs
+          git add -N places/us/new-york
+          git diff --check
+          git diff --stat
+          git diff --binary -- places/us/new-york > "$RUNNER_TEMP/models.patch"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: generated-flatiron
+          path: ${{ runner.temp }}/models.patch
+          retention-days: 3
