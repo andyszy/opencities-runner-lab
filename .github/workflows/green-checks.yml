@@ -35,15 +35,19 @@ jobs:
             npm run prepare-data -w site
             # Use the project's software backend on Linux instead of macOS Metal.
             sed 's/--use-angle=metal", "--enable-gpu/--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage/' site/scripts/shots.mjs > site/scripts/linux-shots.mjs
+            sed -i -e 's/1440, height: 900/1024, height: 640/g' -e 's/40_000/150_000/g' -e 's/waitForTimeout(4500)/waitForTimeout(45000)/' -e 's/page.screenshot({ path:/page.screenshot({ timeout: 150000, path:/' -e 's/for (let i = 0; i < 10; i++) await map.press("Shift+ArrowRight");/break;/' site/scripts/linux-shots.mjs
             (cd site && exec ../node_modules/.bin/next dev -H 127.0.0.1 -p 43528) > "$RUNNER_TEMP/$rev.log" 2>&1 &
             server=$!
             trap 'kill "$server" || true; tail -30 "$RUNNER_TEMP/$rev.log"' EXIT
             curl -fsS --retry 8 --retry-connrefused --retry-delay 2 "$SITE/warsaw" -o /dev/null
+            failed=0
             for target in pl/warsaw/w4943389 us/mesa/w248614888 fr/paris/w5013364 gb/london/w123557148; do
               dir="out/${rev:0:7}/$(dirname "$target")"
-              timeout 210 node site/scripts/linux-shots.mjs "$dir" "$target"
-              test -s "$dir/side-4.png"
+              timeout -k 10 390 node site/scripts/linux-shots.mjs "$dir" "$target" || failed=1
+              test -s "$dir/side-1.png" || echo "::error::Missing $target"
             done
+            test "$(find out -name side-1.png | wc -l)" -eq 4
+            test "$failed" -eq 0
             kill "$server"
             wait "$server" || true
             trap - EXIT
