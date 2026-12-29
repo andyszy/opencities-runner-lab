@@ -65,24 +65,15 @@ jobs:
           POSES=poses.json node realism/shoot.mjs "$PWD" "$GITHUB_WORKSPACE/out/$1" pl/warsaw us/mesa
           test "$(find "$GITHUB_WORKSPACE/out/$1" -name '*.jpg' | wc -l)" -eq 6
           SH
-          git switch --detach d0133e64bb02c544776ef16b41f20bd178e06a12
-          bash "$RUNNER_TEMP/render" before
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: garden-before
-          path: out/before
-          retention-days: 3
       - uses: actions/download-artifact@v4
         with:
-          run-id: 52420830703
+          run-id: 52424050510
           github-token: ${{ github.token }}
           name: generated-gardens
           path: inputs
       - working-directory: city
         run: |
-          git restore packages/opencities/src/engine/view.ts
-          git switch --detach aea684abfeff3e7b9cf43aee84ad14007eac0859
+          test "$(git rev-parse HEAD)" = aea684abfeff3e7b9cf43aee84ad14007eac0859
           python3 - <<'PY'
           import subprocess
           paths=subprocess.check_output(['git','apply','--numstat','-z','../inputs/models.patch']).decode().rstrip('\0').split('\0')
