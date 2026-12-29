@@ -91,14 +91,20 @@ try {
         if (pose?.walk) {
           const ok = await page.evaluate(([at, f]) => window.city.explore("/avatars", "a", at, f).then(() => true, (e) => String(e)), [pose.walk, pose.facing]);
           if (ok !== true) { console.log("no street view:", ok); continue; }
-          await page.waitForTimeout(3000);
+          // Walking draws its leafy trees in software slowly, so take one frame through the browser without waiting for stillness.
+          await page.waitForTimeout(60_000);
+          const cdp = await context.newCDPSession(page);
+          const shot = await Promise.race([cdp.send("Page.captureScreenshot", { format: "png" }), new Promise((r) => setTimeout(() => r(null), 600_000))]);
+          if (shot) writeFileSync(`${out}/${short}-${name}.png`, Buffer.from(shot.data, "base64"));
+          console.log(`${out}/${short}-${name}.png`, shot ? "street frame" : "NO FRAME");
+          continue;
         } else await page.evaluate((p) => { const v = p ?? window.city.place.view; if (v) window.city.setCamera(v); }, pose);
         await page.evaluate((t) => window.city.time(t), time ?? "noon");
         await page.waitForTimeout(time ? 3000 : 800);
-        const r = await keep(page, `${out}/${short}-${name}.png`);
+        const r = await keep(page, `${out}/${short}-${name}.png`).catch((e) => (console.log(short, name, "FAILED", e.message.split("\n")[0]), { failed: true }));
         stats.push({ side, place, spot: name, kind: "still", ...r });
       }
-      await context.close();
+      await Promise.race([context.close(), new Promise((r) => setTimeout(r, 60_000))]);
     }
     // Cost per frame while things move, on a computer and as a phone.
     for (const phone of [false, true]) {
