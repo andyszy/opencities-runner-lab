@@ -13,7 +13,7 @@ permissions:
 concurrency: street-plate-pairs
 jobs:
   pairs:
-    runs-on: macos-15-intel
+    runs-on: ubuntu-24.04
     timeout-minutes: 55
     env:
       HEAD_SHA: ${{ inputs.head }}
@@ -33,6 +33,7 @@ jobs:
           git fetch --depth=1 https://github.com/william-wei-zhu/opencities.git "$BASE_SHA"
           npm ci --no-audit --no-fund
           npx playwright-core install chromium
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-core xvfb
           mkdir -p out site/public/avatars/clips
           for asset in a.glb clips/{idle,run,jump}.glb; do
             curl --compressed --retry 3 -fsSL "https://opencities.dev/avatars/$asset" -o "site/public/avatars/$asset"
@@ -51,11 +52,14 @@ jobs:
             const result=spawn('npm',['run','speed','--','fr/paris','gb/london'],{env:{...process.env,SITE},stdio:'inherit',timeout:240000});
             console.log('speed exit',await new Promise(resolve=>result.once('close',resolve))); server.close(); process.exit(0);
           }
-          const browser=await chromium.launch({headless:false,args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=metal']});
+          const browser=await chromium.launch({headless:false,args:['--ignore-gpu-blocklist','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
           const locations=side==='after'?{}:JSON.parse(readFileSync('out/positions.json'));
           try {
             for(const id of process.env.PREPARE_ONLY.split(' ').slice(1)){
-              const page=await browser.newPage({viewport:{width:1200,height:720}});
+              if(side==='before'&&!locations[id])continue;
+              const page=await browser.newPage({viewport:{width:960,height:600}});
+              const timer=setTimeout(()=>{console.error('Timed out',id);void page.close()},110000);
+              page.on('console',m=>{if(m.type()==='error'||m.text().startsWith('camera:'))console.log(id,m.text().slice(0,200))});
               page.on('pageerror',e=>console.error(id,e.message));
               try {
                 await page.goto(SITE+'/blank.html');
@@ -69,7 +73,9 @@ jobs:
                   const {mountCity}=await import('/opencities.js');
                   window.city=await new Promise((onReady,onError)=>mountCity('main',{place:id,base:'/places',onReady,onError}));
                   if(performance.getEntriesByType('resource').some(r=>/signs\.json|\.woff2|street-signs/.test(r.name)))throw Error('early sign fetch');
+                  console.log('camera: mounted');
                   window.walker=await city.explore('/avatars','a',at,0);
+                  console.log('camera: walking');
                   walker.setView('first');
                 },{id,at});
                 if(id==='us/new-york'||id==='gb/london'){
@@ -94,7 +100,7 @@ jobs:
                   await page.screenshot({path:`out/${id.split('/')[1]}-${time}-${side}.jpg`,quality:93});
                 }
                 console.log(id,await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/signs\.json|\.woff2|street-signs/.test(r.name)).map(r=>[r.name.split('/').pop(),r.encodedBodySize])));
-              } catch(e){console.error(id,e);process.exitCode=1} finally {await page.close()}
+              } catch(e){console.error(id,e);process.exitCode=1} finally {clearTimeout(timer);await page.close()}
             }
           } finally {await browser.close();server.close()}
           JS
@@ -114,7 +120,7 @@ jobs:
             p.write_text(s.replace(needle, needle+extra))
           PY
             node site/scripts/prepare.mjs
-            node shoot.mjs "$side" || fail=1
+            xvfb-run -a node shoot.mjs "$side" || fail=1
           done
           exit "$fail"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
