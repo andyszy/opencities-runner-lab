@@ -65,6 +65,7 @@ for (const place of places) {
       continue;
     }
     const info = await page.evaluate((id) => ({ spot: window.city.spotOf(id), box: window.city.boxOf?.(id) ?? null }), lm.id);
+    if (!info.spot && lm.at) info.spot = lm.at; // A spot that the comment names, when the map has no building by that id
     if (!info.spot) { console.log(place, lm.id, "no spot"); meta.push({ ...lm, missing: true }); continue; }
     const views = [];
     for (const facing of fixedPoses[`${place}/${lm.id}`]?.map((v) => v.facing) ?? lm.facings ?? [0, 90, 180, 270]) {
