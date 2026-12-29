@@ -9,18 +9,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        phase: [places, tests]
+        phase: [places, tests, build]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
           repository: andyszy/opencities
-          ref: 2f9370514bf5e390ff1cf95f4c4d3195f69d3f42
+          ref: b939bb7cbd58950d5ddbd61512624c99ca0d82b0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
       - run: npm ci --no-audit --no-fund
       - run: npm run check
         if: matrix.phase == 'places'
@@ -28,3 +28,9 @@ jobs:
         if: matrix.phase == 'places' && !cancelled()
       - run: npm test
         if: matrix.phase == 'tests'
+      - run: npm run build
+        if: matrix.phase == 'build'
+        env:
+          MAPS_URL: https://maps.opencities.dev
+      - run: npm run typecheck -w site
+        if: matrix.phase == 'build'
