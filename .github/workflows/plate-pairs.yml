@@ -18,7 +18,7 @@ jobs:
     env:
       HEAD_SHA: ${{ inputs.head }}
       BASE_SHA: ${{ inputs.base }}
-      PREPARE_ONLY: fr/paris gb/london jp/osaka kr/seoul pl/warsaw ca/ottawa ca/calgary ca/toronto br/sao-paulo br/brasilia br/rio-de-janeiro in/mumbai
+      PREPARE_ONLY: fr/paris gb/london us/new-york jp/osaka kr/seoul pl/warsaw ca/ottawa ca/calgary ca/toronto br/sao-paulo br/brasilia br/rio-de-janeiro in/mumbai
     steps:
       - run: '[[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]'
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -42,11 +42,11 @@ jobs:
           import {serve} from './site/scripts/frames.mjs';
           import {chromium} from 'playwright-core';
           import {readFileSync, writeFileSync} from 'node:fs';
-          import {spawnSync} from 'node:child_process';
+          import {spawn} from 'node:child_process';
           const server=await serve('.'), SITE=`http://127.0.0.1:${server.address().port}`, side=process.argv[2];
           if(process.argv[3]==='speed'){
-            const result=spawnSync('npm',['run','speed','--','fr/paris','gb/london'],{env:{...process.env,SITE},stdio:'inherit',timeout:240000});
-            console.log('speed exit',result.status); server.close(); process.exit(0);
+            const result=spawn('npm',['run','speed','--','fr/paris','gb/london'],{env:{...process.env,SITE},stdio:'inherit',timeout:240000});
+            console.log('speed exit',await new Promise(resolve=>result.once('close',resolve))); server.close(); process.exit(0);
           }
           const browser=await chromium.launch({headless:false,args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=metal']});
           const locations=side==='after'?{}:JSON.parse(readFileSync('out/positions.json'));
@@ -59,7 +59,7 @@ jobs:
                 const s=side==='after'?JSON.parse(readFileSync(`places/${id}/signs.json`)):null;
                 const [a,b]=JSON.parse(readFileSync(`places/${id}/place.json`)).center;
                 const dist=([x,y])=>Math.hypot(x-a,y-b);
-                const at=s?s.corners.filter(c=>!c[6]&&(!['kr/seoul','jp/osaka','in/mumbai'].includes(id)||s.names[c[2]].length>1||s.names[c[4]].length>1)).sort((x,y)=>dist(x)-dist(y))[0].slice(0,2):locations[id].at;
+                const at=id==='us/new-york'?[40.75219,-73.98182]:s?s.corners.filter(c=>!c[6]&&(!['kr/seoul','jp/osaka','in/mumbai'].includes(id)||s.names[c[2]].length>1||s.names[c[4]].length>1)).sort((x,y)=>dist(x)-dist(y))[0].slice(0,2):locations[id].at;
                 console.log(side,id,at);
                 await page.evaluate(async ({id,at})=>{
                   document.body.innerHTML='<main style="position:fixed;inset:0"></main>';
@@ -69,7 +69,11 @@ jobs:
                   window.walker=await city.explore('/avatars','a',at,0);
                   walker.setView('first');
                 },{id,at});
-                if(s){
+                if(id==='us/new-york'){
+                  await page.waitForFunction(()=>window.nyc,null,{timeout:45000});
+                  locations[id]={at,target:await page.evaluate(()=>window.nyc)};
+                  writeFileSync('out/positions.json',JSON.stringify(locations));
+                }else if(s){
                   await page.waitForFunction(()=>window.posts?.length>0,null,{timeout:45000});
                   await page.waitForTimeout(2800);
                   const target=await page.evaluate(()=>{
@@ -96,11 +100,13 @@ jobs:
             if [ "$side" = before ]; then git restore --source="$BASE_SHA" --worktree packages/opencities/src places; fi
             node site/scripts/prepare.mjs
             wc -c site/public/viewer/*.js > "out/$side-bytes.txt"
+            node --input-type=module -e 'import fs from "node:fs";import {gzipSync} from "node:zlib";for(const f of fs.readdirSync("site/public/viewer").filter(f=>f.endsWith(".js"))){const b=fs.readFileSync(`site/public/viewer/${f}`);console.log(f,b.length,gzipSync(b).length)}' > "out/$side-gzip.txt"
             node shoot.mjs "$side" speed 2>&1 | tee "out/$side-speed.txt"
             python3 - <<'PY'
           from pathlib import Path
           root=Path("packages/opencities/src/engine")
           for f,needle,extra in [
+            ('explore/index.ts','plates?.follow(renderer, at.x, at.z, street ? contact : undefined);','if(id==="us/new-york"){const p=plates?.up().find(p=>p.name==="East 40th Street");if(p){const {x,y,z,nx,nz}=p;window.nyc={x,y,z,nx,nz};}}'),
             ('explore/street-signs.ts','const first = m.plates[0];','(window.posts ??= []).push(...m.plates);'),
             ('view.ts','look.copy(person.step(dt, camera));','if(window.target){const p=window.target;camera.position.set(p.x+2.8*p.nx,p.y-1.42,p.z+2.8*p.nz);look.set(p.x,p.y,p.z);camera.lookAt(look);camera.updateMatrixWorld();}')]:
             p=root/f
