@@ -1,0 +1,81 @@
+name: Garden model check
+on:
+  push:
+    branches: [garden-check-1229]
+permissions:
+  contents: read
+jobs:
+  generate:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - site: gardens
+            revision: aea684abfeff3e7b9cf43aee84ad14007eac0859
+          - site: handyside
+            revision: 100bfcc12bc5c8bc2ebd35a1e4d32ca2639434fc
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: andyszy/opencities
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --experimental-strip-types --test packages/opencities/tests/landmark.test.mjs
+      - if: matrix.site == 'handyside'
+        run: |
+          node --experimental-strip-types site/scripts/art/london-handyside-gardens.mjs
+          npm run check -- places/gb/london
+          git add -N places/gb/london
+          git diff --stat
+          git diff --binary -- places/gb/london > "$RUNNER_TEMP/models.patch"
+      - if: matrix.site == 'gardens'
+        run: |
+          node --experimental-strip-types site/scripts/art/saski.mjs pilsudski-square saxon-garden wodozbior-saxon-garden
+          node --experimental-strip-types site/scripts/art/lazienki.mjs lazienki-amphitheatre lazienki-chopin lazienki-sobieski lazienki-south
+          node site/scripts/art/mesa-temple-grounds.mjs /tmp/grounds.glb
+          node site/scripts/art/mesa-temple-grounds.mjs /tmp/north.glb north
+          node --experimental-strip-types --input-type=module <<'JS'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          import {gunzipSync} from 'node:zlib';
+          import assert from 'node:assert/strict';
+          import {readGlb} from './packages/opencities/src/builder/glb.mjs';
+          import {packNear} from './packages/opencities/src/builder/detail.mjs';
+          import {readNear} from './packages/opencities/src/engine/near.ts';
+          import {checkNear} from './packages/opencities/src/check.mjs';
+          for(const [file,id] of [['grounds','grounds'],['north','north-gardens']]){
+            const {soup,...pictures}=await readGlb(readFileSync(`/tmp/${file}.glb`));
+            const {full,small}=await packNear(soup,pictures);
+            const path=`places/us/mesa/near/mesa-arizona-temple-${id}`;
+            writeFileSync(path+'.bin',full);writeFileSync(path+'-small.bin',small);
+          }
+          for(const city of ['pl/warsaw','us/mesa']){
+            const dir=`places/${city}/near/`;
+            const files=execFileSync('git',['diff','--name-only','--',dir],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
+            assert(files.length);
+            const names=files.map(f=>f.slice(dir.length));
+            const ids=[...new Set(names.map(n=>n.replace(/(-small)?\.bin$/,'')))];
+            for(const f of files){
+              const [a,b]=[execFileSync('git',['show','HEAD:'+f],{maxBuffer:2e6}),readFileSync(f)].map(buf=>{const raw=gunzipSync(buf);return readNear(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.length))});
+              const tags=new Set(Array.from({length:b.head.corners},(_,i)=>b.place[4*i+3]));
+              console.log(f,a.head,b.head,[...tags]);
+              assert.equal(a.head.picture,b.head.picture);
+              assert(tags.has(14)||tags.has(15));
+            }
+            assert.deepEqual(checkNear(ids,names,name=>readFileSync(dir+name)),[]);
+          }
+          JS
+          git diff --stat
+          git diff --binary -- places/pl/warsaw/near places/us/mesa/near > "$RUNNER_TEMP/models.patch"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: generated-${{ matrix.site }}
+          path: ${{ runner.temp }}/models.patch
+          retention-days: 3
