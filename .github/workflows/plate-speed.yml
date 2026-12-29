@@ -1,0 +1,40 @@
+name: Street plate opening comparison
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      PREPARE_ONLY: fr/paris gb/london
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: andyszy/opencities
+          ref: 40f580012bda0fba1bf898d5056ac1657650233a
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund && npx playwright-core install chromium
+      - run: |
+          cat > compare.mjs <<'JS'
+          import {serve} from './site/scripts/frames.mjs';
+          import {spawn} from 'node:child_process';
+          const server=await serve('.');
+          const SITE=`http://127.0.0.1:${server.address().port}`;
+          const p=spawn('npm',['run','speed','--','fr/paris','gb/london'],{env:{...process.env,SITE},stdio:'inherit'});
+          const code=await new Promise(resolve=>p.once('close',resolve));
+          server.close();
+          process.exit(code??1);
+          JS
+          fail=0
+          for rev in HEAD^2 HEAD HEAD HEAD^2; do
+            echo "Measuring $(git rev-parse "$rev")"
+            git restore --source="$rev" --worktree packages/opencities/src/engine
+            node site/scripts/prepare.mjs
+            node compare.mjs || fail=1
+          done
+          exit "$fail"
