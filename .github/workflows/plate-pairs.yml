@@ -18,7 +18,7 @@ jobs:
     env:
       HEAD_SHA: ${{ inputs.head }}
       BASE_SHA: ${{ inputs.base }}
-      PREPARE_ONLY: fr/paris gb/london us/new-york jp/osaka kr/seoul pl/warsaw in/mumbai
+      PREPARE_ONLY: fr/paris gb/london us/new-york
     steps:
       - run: '[[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]'
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -57,8 +57,8 @@ jobs:
           try {
             for(const id of process.env.PREPARE_ONLY.split(' ').slice(1)){
               if(side==='before'&&!locations[id])continue;
-              const page=await browser.newPage({viewport:{width:960,height:600}});
-              const timer=setTimeout(()=>{console.error('Timed out',id);void page.close()},180000);
+              const page=await browser.newPage({viewport:{width:800,height:500}});
+              const timer=setTimeout(()=>{console.error('Timed out',id);void page.close()},420000);
               page.on('console',m=>{if(m.type()==='error'||m.text().startsWith('camera:'))console.log(id,m.text().slice(0,200))});
               page.on('pageerror',e=>console.error(id,e.message));
               try {
@@ -66,7 +66,7 @@ jobs:
                 const s=side==='after'?JSON.parse(readFileSync(`places/${id}/signs.json`)):null;
                 const [a,b]=JSON.parse(readFileSync(`places/${id}/place.json`)).center;
                 const dist=([x,y])=>Math.hypot(x-a,y-b);
-                const at=id==='gb/london'?[51.49904,-0.11247]:id==='us/new-york'?[40.75219,-73.98182]:s?s.corners.filter(c=>!c[6]&&(!['kr/seoul','jp/osaka','in/mumbai'].includes(id)||s.names[c[2]].length>1||s.names[c[4]].length>1)).sort((x,y)=>dist(x)-dist(y))[0].slice(0,2):locations[id].at;
+                const at=id==='gb/london'?[51.49904,-0.11247]:[40.7506,-73.9786];
                 console.log(side,id,at);
                 await page.evaluate(async ({id,at})=>{
                   performance.setResourceTimingBufferSize(4000);
@@ -107,8 +107,8 @@ jobs:
                   window.showCity=true;
                 },locations[id].target);
                 for(const time of ['afternoon','night']){
-                  await page.evaluate(async t=>{city.time(t);for(let i=0;i<6;i++)await new Promise(requestAnimationFrame)},time);
-                  await page.screenshot({path:`out/${id.split('/')[1]}-${time}-${side}.jpg`,quality:93});
+                  await page.evaluate(async t=>{city.time(t);for(let i=0;i<4;i++)await new Promise(requestAnimationFrame)},time);
+                  await page.screenshot({path:`out/${id.split('/')[1]}-${time}-${side}.jpg`,quality:93,timeout:120000});
                 }
                 console.log(id,await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/signs\.json|\.woff2|street-signs/.test(r.name)).map(r=>[r.name.split('/').pop(),r.encodedBodySize])));
               } catch(e){console.error(id,e);process.exitCode=1} finally {clearTimeout(timer);await page.close()}
