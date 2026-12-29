@@ -35,6 +35,7 @@ for (const place of places) for (variant of all[place].variants) {
   let walking = false;
   for (const s of shots) {
     await page.evaluate((t) => window.city.time(t), s.time ?? "night");
+    await page.evaluate((w) => window.city.weather(w), s.weather ?? null);
     if (s.walk && !walking) { globalThis.walkingNow = true; console.log(tag, "walk", await page.evaluate(async ([at, facing]) => { let why; for (let i = 0; i < 5; i++) { try { return `ok ${Boolean(await window.city.explore("/avatars", "a", at, facing))} after ${i}`; } catch (e) { why = String(e.stack); await new Promise((r) => setTimeout(r, 4000)); } } return why; }, [s.walk, s.facing])); walking = true; globalThis.walkingNow = false; await page.waitForTimeout(15000);
       // The avatar has landed when it is near the spot and its height has stopped changing over some frames.
       const seen = () => page.evaluate(() => ({ look: [...(globalThis.labLook ?? [1e9, 1e9, 1e9])], n: globalThis.labFrames ?? 0 }));
