@@ -10,7 +10,10 @@ const sizes = { desktop: { width: 1280, height: 900 }, phone: { width: 390, heig
 const shots = [["fixture", 3517, "desktop", "en"], ["fixture", 3517, "phone", "en"], ["fixture", 3517, "desktop", "ar"], ["fixture", 3517, "phone", "he"], ["fixture", 3517, "desktop", "ja"], ["live", 3518, "desktop", "en"], ["live", 3518, "phone", "en"]];
 const hosts = new Set();
 // "load", not "networkidle": a picture that GitHub serves slowly must not stop every other shot. Each shot fails on its own.
-const open = async (tab, port) => { const a = await tab.goto(`http://localhost:${port}/dev/decisions`, { waitUntil: "load", timeout: 60000 }); await tab.waitForTimeout(3000); return a; };
+const open = async (tab, port) => { const a = await tab.goto(`http://localhost:${port}/dev/decisions`, { waitUntil: "load", timeout: 60000 }); await tab.waitForTimeout(1000);
+  // Scroll to the end and back, so pictures that load lazily are in the count and the full-page picture.
+  await tab.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } scrollTo(0, 0); });
+  await tab.waitForTimeout(3000); return a; };
 for (const [what, port, size, locale] of shots) try {
   const { width, height, ...more } = sizes[size];
   const context = await browser.newContext({ viewport: { width, height }, locale, ...more });
