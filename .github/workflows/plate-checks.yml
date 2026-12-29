@@ -1,0 +1,37 @@
+name: Street plate verification
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: andyszy/opencities
+          ref: 40f580012bda0fba1bf898d5056ac1657650233a
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Compare viewer chunks
+        run: |
+          for side in HEAD^2 HEAD; do
+            git restore --source="$side" --worktree packages/opencities/src/engine
+            PREPARE_ONLY=fr/paris node site/scripts/prepare.mjs
+            node - <<'JS'
+          const fs=require('fs'), z=require('zlib');
+          process.chdir('site/public')
+          const sizes=['opencities.js',...fs.readdirSync('viewer').filter(x=>x.endsWith('.js')).map(x=>'viewer/'+x)].map(f=>fs.readFileSync(f))
+          console.log('viewer totals',sizes.reduce((n,b)=>n+b.length,0),sizes.reduce((n,b)=>n+z.gzipSync(b).length,0),'entry',sizes[0].length)
+          JS
+          done
+      - run: npm test
+        if: always()
+      - run: npm run neighbors
+        if: always()
+      - run: npm run check
+        if: always()
