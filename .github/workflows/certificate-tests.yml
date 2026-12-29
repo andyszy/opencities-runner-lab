@@ -1,0 +1,34 @@
+name: Certificate tests
+# The project's whole npm test, npm run check for named places and a type check, at a commit of andyszy/opencities.
+on:
+  workflow_dispatch:
+    inputs:
+      sha: { description: Full commit of andyszy/opencities, type: string, required: true }
+      places: { description: "Places for npm run check, such as us/honolulu", type: string, default: "us/honolulu us/mesa us/brigham-city" }
+permissions:
+  contents: read
+env:
+  SHA: ${{ inputs.sha }}
+  PLACES: ${{ inputs.places }}
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Get the code
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          git clone -q --filter=blob:none --no-checkout https://github.com/andyszy/opencities.git city
+          cd city && git fetch -q origin "$SHA" && git checkout -q "$SHA"
+      - working-directory: city
+        run: npm ci --no-audit --no-fund
+      - working-directory: city
+        run: npm test
+      - working-directory: city
+        if: always()
+        run: npx tsc -p site --noEmit
+      - working-directory: city
+        if: always()
+        run: for p in $PLACES; do npm run check -- places/$p || exit 1; done
