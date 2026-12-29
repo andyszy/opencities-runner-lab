@@ -1,0 +1,102 @@
+name: Garden path comparisons
+on:
+  push:
+    branches: [garden-path-pairs-1229]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      PREPARE_ONLY: pl/warsaw us/mesa
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: lab
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: andyszy/opencities
+          ref: aea684abfeff3e7b9cf43aee84ad14007eac0859
+          fetch-depth: 4
+          persist-credentials: false
+          path: city
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - working-directory: city
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright-core install chromium
+          cp -r ../lab/realism ./realism
+          sed -i 's/document.querySelector("#city a")?.parentElement?.remove();//' realism/shoot.mjs
+          cat > realism/landmarks.json <<'JSON'
+          [{"place":"pl/warsaw","id":"w1325609735","name":"Warsaw garden cameras"},{"place":"us/mesa","id":"w248614888","name":"Mesa garden cameras"}]
+          JSON
+          cat > poses.json <<'JSON'
+          {"pl/warsaw/w1325609735":[
+            {"facing":1,"pose":{"at":[52.2406375,21.010229],"facing":0,"rise":-0.078,"height":1.72,"distance":90}},
+            {"facing":2,"pose":{"at":[52.2406564,21.010229],"facing":0,"rise":0.59,"height":1.68,"distance":90}},
+            {"facing":3,"pose":{"at":[52.2144969,21.0280316],"facing":180,"rise":0.51,"height":1.68,"distance":90}},
+            {"facing":4,"pose":{"at":[52.240631,21.010229],"facing":0,"rise":0.33,"height":5.5,"distance":90}}],
+           "us/mesa/w248614888":[
+            {"facing":5,"pose":{"at":[33.4138589,-111.8196385],"facing":180,"rise":0.43,"height":1.75,"distance":90}},
+            {"facing":6,"pose":{"at":[33.4130999,-111.8198914],"facing":0,"rise":0.48,"height":1.8,"distance":90}}]}
+          JSON
+          cat > "$RUNNER_TEMP/render" <<'SH'
+          set -euo pipefail
+          # In both disposable builds place the lens at the supplied eye rather than orbiting it.
+          python3 - <<'PY'
+          from pathlib import Path
+          f=Path('packages/opencities/src/engine/view.ts')
+          s=f.read_text()
+          key='    camera.near = Math.max(4, cam.distance / 60);'
+          assert s.count(key)==1
+          f.write_text(s.replace(key,key+'''
+              if (focusHeight !== undefined) {
+                camera.position.set(cam.x, groundAt(cam.x, cam.z) + focusHeight, cam.z);
+                look.set(cam.x - Math.sin(cam.angle)*across, camera.position.y - Math.sin(cam.rise)*cam.distance, cam.z - Math.cos(cam.angle)*across);
+                camera.near = 0.15;
+              }'''))
+          PY
+          node site/scripts/prepare.mjs
+          POSES=poses.json node realism/shoot.mjs "$PWD" "$GITHUB_WORKSPACE/out/$1" pl/warsaw us/mesa
+          test "$(find "$GITHUB_WORKSPACE/out/$1" -name '*.jpg' | wc -l)" -eq 6
+          SH
+          git switch --detach d0133e64bb02c544776ef16b41f20bd178e06a12
+          bash "$RUNNER_TEMP/render" before
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: garden-before
+          path: out/before
+          retention-days: 3
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52420830703
+          github-token: ${{ github.token }}
+          name: generated-gardens
+          path: inputs
+      - working-directory: city
+        run: |
+          git restore packages/opencities/src/engine/view.ts
+          git switch --detach aea684abfeff3e7b9cf43aee84ad14007eac0859
+          python3 - <<'PY'
+          import subprocess
+          paths=subprocess.check_output(['git','apply','--numstat','-z','../inputs/models.patch']).decode().rstrip('\0').split('\0')
+          allowed={f'places/{place}/near/{name}{small}.bin' for place,models in [('pl/warsaw','pilsudski-square saxon-garden wodozbior-saxon-garden lazienki-amphitheatre lazienki-chopin lazienki-sobieski lazienki-south'),('us/mesa','mesa-arizona-temple-grounds mesa-arizona-temple-north-gardens')] for name in models.split() for small in ('','-small')}
+          assert all(p.startswith('-\t-\t') and p[4:] in allowed for p in paths),paths
+          assert '-\t-\tplaces/pl/warsaw/near/saxon-garden.bin' in paths
+          print(paths)
+          PY
+          git apply --check ../inputs/models.patch
+          git apply ../inputs/models.patch
+          bash "$RUNNER_TEMP/render" after
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: garden-after
+          path: out/after
+          retention-days: 3
