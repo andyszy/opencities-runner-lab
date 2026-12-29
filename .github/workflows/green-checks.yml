@@ -1,40 +1,15 @@
-name: Garden landing checks
+name: Garden site comparisons
 on:
   push:
     branches: [garden-landing-1229]
 permissions:
   contents: read
 jobs:
-  checks:
+  pictures:
     strategy:
       fail-fast: false
       matrix:
-        phase: [places, tests, build]
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: andyszy/opencities
-          ref: 7f18e1f643dee1208eee0a9cd08e90f23151aae3
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26
-      - run: npm ci --no-audit --no-fund
-      - run: npm run check
-        if: matrix.phase == 'places'
-      - run: npm run neighbors
-        if: matrix.phase == 'places' && !cancelled()
-      - run: npm test
-        if: matrix.phase == 'tests'
-      - run: npm run build
-        if: matrix.phase == 'build'
-        env:
-          MAPS_URL: https://maps.opencities.dev
-      - run: npm run typecheck -w site
-        if: matrix.phase == 'build'
-  pictures:
+        rev: [4015fac7a7687093050a32c6bc15e21731fa92b1, 7f18e1f643dee1208eee0a9cd08e90f23151aae3]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -45,20 +20,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: andyszy/opencities
-          ref: 7f18e1f643dee1208eee0a9cd08e90f23151aae3
-          fetch-depth: 5
+          ref: ${{ matrix.rev }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 26
       - run: |
-          git cat-file -e 4015fac7a7687093050a32c6bc15e21731fa92b1^{commit}
+          test "$(git rev-parse HEAD)" = "${{ matrix.rev }}"
           npm ci --no-audit --no-fund
           npx playwright-core install chromium
       - run: |
           set -euo pipefail
-          for rev in 4015fac7a7687093050a32c6bc15e21731fa92b1 7f18e1f643dee1208eee0a9cd08e90f23151aae3; do
-            git switch --detach "$rev"
+          rev="${{ matrix.rev }}"
             npm run prepare-data -w site
             # Use the project's software backend on Linux instead of macOS Metal.
             sed 's/--use-angle=metal", "--enable-gpu/--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage/' site/scripts/shots.mjs > site/scripts/linux-shots.mjs
@@ -70,7 +43,6 @@ jobs:
               dir="out/${rev:0:7}/$(dirname "$target")"
               timeout 210 node site/scripts/linux-shots.mjs "$dir" "$target"
               test -s "$dir/side-4.png"
-            done
             kill "$server"
             wait "$server" || true
             trap - EXIT
@@ -78,6 +50,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: garden-site
+          name: garden-site-${{ matrix.rev }}
           path: out
           retention-days: 7
