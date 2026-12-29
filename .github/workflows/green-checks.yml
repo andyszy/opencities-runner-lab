@@ -1,17 +1,17 @@
-name: Garden landing checks
+name: Garden site comparisons
 on:
   push:
     branches: [garden-landing-1229]
 permissions:
   contents: read
 jobs:
-  checks:
-    strategy:
-      fail-fast: false
-      matrix:
-        phase: [places, tests, build]
+  pictures:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
+    env:
+      PREPARE_ONLY: pl/warsaw us/mesa fr/paris gb/london
+      NEXT_TELEMETRY_DISABLED: 1
+      SITE: http://127.0.0.1:43528
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,17 +20,34 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 26
-      - run: npm ci --no-audit --no-fund
-      - run: npm run check
-        if: matrix.phase == 'places'
-      - run: npm run neighbors
-        if: matrix.phase == 'places' && !cancelled()
-      - run: npm test
-        if: matrix.phase == 'tests'
-      - run: npm run build
-        if: matrix.phase == 'build'
-        env:
-          MAPS_URL: https://maps.opencities.dev
-      - run: npm run typecheck -w site
-        if: matrix.phase == 'build'
+          node-version: 22
+      - run: |
+          git fetch --depth=1 https://github.com/william-wei-zhu/opencities.git 4015fac7a7687093050a32c6bc15e21731fa92b1
+          npm ci --no-audit --no-fund
+          npx playwright-core install chromium
+      - run: |
+          set -euo pipefail
+          for rev in 4015fac7a7687093050a32c6bc15e21731fa92b1 6ef89f75f51d07463ac4d893e4e32056e4cae4b7; do
+            git switch --detach "$rev"
+            npm run prepare-data -w site
+            # Use the project's software backend on Linux instead of macOS Metal.
+            sed 's/--use-angle=metal", "--enable-gpu/--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage/' site/scripts/shots.mjs > site/scripts/linux-shots.mjs
+            node_modules/.bin/next dev site -H 127.0.0.1 -p 43528 > "$RUNNER_TEMP/$rev.log" 2>&1 &
+            server=$!
+            trap 'kill "$server" || true; tail -30 "$RUNNER_TEMP/$rev.log"' EXIT
+            curl -fsS --retry 8 --retry-connrefused --retry-delay 2 "$SITE/warsaw" -o /dev/null
+            for target in pl/warsaw/w4943389 us/mesa/w248614888 fr/paris/w5013364 gb/london/w123557148; do
+              dir="out/${rev:0:7}/$(dirname "$target")"
+              timeout 210 node site/scripts/linux-shots.mjs "$dir" "$target"
+              test -s "$dir/side-4.png"
+            done
+            kill "$server"
+            wait "$server" || true
+            trap - EXIT
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: garden-site
+          path: out
+          retention-days: 7
