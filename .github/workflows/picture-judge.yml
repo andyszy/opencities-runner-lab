@@ -54,6 +54,10 @@ jobs:
         working-directory: city
         run: |
           for d in places/*/*/; do [ "${d%/}" = "places/$PLACE" ] || rm -rf "$d"; done
+          # A bridge deck shared by two maps names both; keep only the pairs whose places are still here.
+          [ ! -f examples/shared-decks.json ] || node -e '
+            const fs = require("fs"), f = "examples/shared-decks.json";
+            fs.writeFileSync(f, JSON.stringify(JSON.parse(fs.readFileSync(f, "utf8")).filter((d) => (d.places ?? []).every((p) => fs.existsSync("places/" + p + "/place.json")))));'
           node -e '
             const t = JSON.parse(require("fs").readFileSync("../lab/picture-judge/" + process.env.TARGETS_FILE, "utf8"));
             require("fs").writeFileSync("../targets.json", JSON.stringify(t.filter((x) => x.sha === process.env.SHA && x.place === process.env.PLACE)));'
