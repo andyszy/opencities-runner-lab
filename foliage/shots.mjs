@@ -40,7 +40,7 @@ const small = async (png) => sharp(png).resize(120, 75, { fit: "fill" }).graysca
 const growing = (page) => page.evaluate(() => Boolean(document.querySelector("[data-growing]")));
 /** Waits until the leafy trees are grown and the view stands still, then takes the picture. Says how long it took. */
 async function keep(page, file) {
-  const looks = [], start = Date.now(), end = start + 90_000;
+  const looks = [], start = Date.now(), end = start + 240_000;
   while ((!isStill(looks) || (await growing(page))) && Date.now() < end) {
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     looks.push(await small(await page.screenshot())); await new Promise((r) => setTimeout(r, 400));
@@ -64,6 +64,8 @@ const stats = [];
 async function open(place, reduce, phone) {
   const context = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: reduce ? "reduce" : "no-preference" } : { viewport: { width: 1200, height: 750 }, reducedMotion: reduce ? "reduce" : "no-preference" });
   const page = await context.newPage(), files = [];
+  // Software drawing can take many seconds for one frame of a big city.
+  page.setDefaultTimeout(300_000);
   await page.clock.setFixedTime(NOW);
   await page.addInitScript(counting);
   page.on("pageerror", (e) => { console.log(place, "ERROR", e.message); process.exitCode = 1; });
