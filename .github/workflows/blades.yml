@@ -1,0 +1,108 @@
+name: Saxon lawn motion
+on:
+  push:
+    branches: [saxon-motion-1229]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: andyszy/opencities
+          ref: 38402d84dce073712b468b922d44642b14527e46
+          sparse-checkout: |
+            packages/opencities/src/engine
+            places/pl/warsaw/near
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          python -m pip install -q moderngl numpy pillow imageio-ffmpeg
+          mkdir -p capture/out
+          cd capture
+          echo '{"private":true}' > package.json
+          npm install --workspaces=false --ignore-scripts --no-audit --no-fund three@0.180.0
+          ln -s "$PWD/node_modules" ../node_modules
+          cat > scene.mjs <<'JS'
+          import {readNear} from '../packages/opencities/src/engine/near.ts';
+          import {lawn} from '../packages/opencities/src/engine/lawn.ts';
+          import {nearVertex,nearFragment} from '../packages/opencities/src/engine/near-shaders.ts';
+          import {buildLight} from '../packages/opencities/src/engine/light.ts';
+          import {readFileSync,writeFileSync as save} from 'node:fs';
+          import {gunzipSync} from 'node:zlib';
+          import * as T from 'three';
+          const {place,index,normal,color,head}=readNear(Uint8Array.from(gunzipSync(readFileSync('../places/pl/warsaw/near/saxon-garden.bin'))).buffer);
+          const model=new T.Matrix4().makeScale(head.step,head.step,head.step).setPosition(...head.low);
+          const grass=lawn(index,place,normal,color,new T.Vector3(...head.low),head.step,false,{uSnow:{value:0}});
+          const frames=[];
+          for(let i=0;i<90;i++){
+            const x=Math.min(1.45,Math.max(-1.45,(i-40)*.065));
+            grass.follow(new T.Vector3(x,.07,11.8),1/30);
+            let {uFeet,uTrail,uTime}=grass.mesh.material.uniforms;
+            frames.push({uFeet:uFeet.value.toArray(),uTrail:uTrail.value.toArray(),uTime:uTime.value});
+            const g=grass.mesh.geometry;
+            save('roots'+i,g.attributes.root.array.subarray(0,g.instanceCount*4));
+            save('tint'+i,g.attributes.tint.array.subarray(0,g.instanceCount*4));
+          }
+          const g=grass.mesh.geometry;
+          for(const [k,v] of Object.entries({place,index,normal,color,blade:g.attributes.position.array,tri:new Uint32Array(g.index.array),nearVertex,nearFragment,wind:grass.mesh.material.vertexShader})) save(k,v);
+          const camera=new T.PerspectiveCamera(46,16/9,.04,600);
+          camera.position.set(0,.5,13.05);camera.lookAt(0,.04,11.8);camera.updateMatrixWorld();
+          const uniforms={uRadius:5,uFar:1900,modelMatrix:model.elements,viewMatrix:camera.matrixWorldInverse.elements,projectionMatrix:camera.projectionMatrix.elements,cameraPosition:camera.position.toArray()};
+          for(const [k,{value:v}] of Object.entries(buildLight().uniforms))if(v!=null)uniforms[k]=v.toArray?.()??v;
+          save('data.json',JSON.stringify({uniforms,frames}));
+          JS
+          node --experimental-strip-types scene.mjs
+          cat > draw.py <<'PY'
+          import moderngl as gl,numpy as np,json,imageio_ffmpeg as ff
+          from PIL import Image, ImageDraw, ImageFont
+          ctx=gl.create_standalone_context(backend='egl')
+          data=json.load(open('data.json'))
+          def read(name):return open(name,'rb').read()
+          def arr(name,t,n):return np.fromfile(name,t).reshape(-1,n).astype('f')
+          def buf(a):return ctx.buffer(a.astype('f').tobytes())
+          def shader(blades):
+              vs='#version 330\n#define attribute in\n#define varying out\nuniform mat4 modelMatrix, viewMatrix, projectionMatrix;\nin vec3 position,normal;\n'+read('wind' if blades else 'nearVertex').decode()
+              fs='#version 330\n#define varying in\n#define texture2D texture\nuniform vec3 cameraPosition;out vec4 pixel;\n#define gl_FragColor pixel\n'+('#define BLADES 1\n' if blades else '')+read('nearFragment').decode()
+              p=ctx.program(vertex_shader=vs,fragment_shader=fs)
+              for k,v in data['uniforms'].items():
+                  if k in p:p[k].value=tuple(v) if isinstance(v,list) else v
+              return p
+          base,wind=shader(False),shader(True)
+          ctx.texture((1,1),1,b'\xff').use(0)
+          a=arr('place','<u2',4)
+          vao=ctx.vertex_array(base,[(buf(a),'3f 1f','position','aKind'),(buf(arr('normal','i1',4)[:,:3]/127),'3f','normal'),(buf(arr('color','u1',4)/255),'4f','aColor'),(buf(a[:,:2]*0),'2f','aPicture')],ctx.buffer(read('index')),skip_errors=True)
+          roots=ctx.buffer(reserve=400000);tint=ctx.buffer(reserve=400000)
+          blades=ctx.vertex_array(wind,[(ctx.buffer(read('blade')),'3f','position'),(roots,'4f/i','root'),(tint,'4f/i','tint')],ctx.buffer(read('tri')))
+          size=(960,540)
+          fbo=ctx.simple_framebuffer(size,samples=4);target=ctx.simple_framebuffer(size)
+          ctx.enable(gl.DEPTH_TEST)
+          def render(i):
+              fbo.use();fbo.clear(.6,.75,.85);vao.render()
+              if i>=0:
+                  r=read('roots'+str(i));roots.write(r);tint.write((arr('tint'+str(i),'u1',4)/255).tobytes())
+                  for k,v in data['frames'][i].items():wind[k].value=tuple(v) if isinstance(v,list) else v
+                  blades.render(instances=len(r)//16)
+              ctx.copy_framebuffer(target,fbo)
+              im=Image.frombytes('RGB',size,target.read()).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+              d=ImageDraw.Draw(im);d.rectangle((0,510,960,540),fill='#122024')
+              d.text((12,516),'Saxon Garden   /   OpenCities   ·   © OpenStreetMap contributors   ·   GUGiK   ·   Terrain Tiles (Mapzen/AWS)   ·   pablo-mano',font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',14),fill='white')
+              return im
+          render(-1).save('out/before.png')
+          stream=ff.write_frames('out/grass.mp4',size,fps=30,macro_block_size=1,quality=9);stream.send(None)
+          for i in range(90):
+              im=render(i)
+              if i==40:im.save('out/after.png')
+              stream.send(im.tobytes())
+          stream.close()
+          assert ctx.error=='GL_NO_ERROR'
+          PY
+          python draw.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: saxon-grass
+          path: capture/out
