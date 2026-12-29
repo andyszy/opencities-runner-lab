@@ -34,9 +34,6 @@ jobs:
       - working-directory: city
         env: { GITHUB_TOKEN: "${{ github.token }}" }
         run: node site/scripts/postcard.mjs $GITHUB_WORKSPACE/out $PRS
-      # The proposal's last step, without a key: it must leave the postcards where they are.
-      - working-directory: city
-        run: node site/scripts/postcard.mjs --send $GITHUB_WORKSPACE/out
       - if: inputs.cards != ''
         working-directory: city/site
         env: { GITHUB_TOKEN: "${{ github.token }}", CARDS: "${{ inputs.cards }}" }
@@ -47,3 +44,31 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: { name: postcards, path: out, retention-days: 3 }
+  # The proposal's send job, in an environment and without a key: it must leave the postcards where they are.
+  send:
+    needs: postcards
+    if: always() && needs.postcards.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: postcards
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Get the code
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          git clone -q --filter=blob:none --no-checkout https://github.com/andyszy/opencities.git city
+          cd city && git fetch -q origin "$SHA" && git checkout -q "$SHA"
+      - working-directory: city
+        run: npm ci --no-audit --no-fund --ignore-scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with: { name: postcards, path: "${{ runner.temp }}/postcards" }
+        continue-on-error: true
+      - working-directory: city
+        env:
+          R2_ENDPOINT: ${{ secrets.POSTCARDS_R2_ENDPOINT }}
+          R2_ACCESS_KEY_ID: ${{ secrets.POSTCARDS_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.POSTCARDS_R2_SECRET_ACCESS_KEY }}
+        run: |
+          ls "$RUNNER_TEMP/postcards" || true
+          if [ -d "$RUNNER_TEMP/postcards" ]; then node site/scripts/postcard.mjs --send "$RUNNER_TEMP/postcards"; else echo "Nothing to send."; fi
