@@ -34,7 +34,10 @@ jobs:
           npm ci --no-audit --no-fund
           npx playwright-core install chromium
           mkdir -p out site/public/avatars/clips
-          for asset in a.glb clips/{idle,run,jump}.glb; do curl --retry 3 -fsSL "https://opencities.dev/avatars/$asset" -o "site/public/avatars/$asset"; done
+          for asset in a.glb clips/{idle,run,jump}.glb; do
+            curl --compressed --retry 3 -fsSL "https://opencities.dev/avatars/$asset" -o "site/public/avatars/$asset"
+            node -e 'const fs=require("fs"),p=process.argv[1];let b=fs.readFileSync(p);if(b.readUInt16BE()===0x1f8b)fs.writeFileSync(p,b=require("zlib").gunzipSync(b));if(b.toString("ascii",0,4)!=="glTF")throw Error(p)' "site/public/avatars/$asset"
+          done
       - name: Photograph the same mounted posts from street height
         shell: bash
         run: |
@@ -51,7 +54,7 @@ jobs:
           const browser=await chromium.launch({headless:false,args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=metal']});
           const locations=side==='after'?{}:JSON.parse(readFileSync('out/positions.json'));
           try {
-            for(const id of process.env.PREPARE_ONLY.split(' ').slice(2)){
+            for(const id of process.env.PREPARE_ONLY.split(' ').slice(1)){
               const page=await browser.newPage({viewport:{width:1200,height:720}});
               page.on('pageerror',e=>console.error(id,e.message));
               try {
@@ -59,7 +62,7 @@ jobs:
                 const s=side==='after'?JSON.parse(readFileSync(`places/${id}/signs.json`)):null;
                 const [a,b]=JSON.parse(readFileSync(`places/${id}/place.json`)).center;
                 const dist=([x,y])=>Math.hypot(x-a,y-b);
-                const at=id==='us/new-york'?[40.75219,-73.98182]:s?s.corners.filter(c=>!c[6]&&(!['kr/seoul','jp/osaka','in/mumbai'].includes(id)||s.names[c[2]].length>1||s.names[c[4]].length>1)).sort((x,y)=>dist(x)-dist(y))[0].slice(0,2):locations[id].at;
+                const at=id==='gb/london'?[51.49904,-0.11247]:id==='us/new-york'?[40.75219,-73.98182]:s?s.corners.filter(c=>!c[6]&&(!['kr/seoul','jp/osaka','in/mumbai'].includes(id)||s.names[c[2]].length>1||s.names[c[4]].length>1)).sort((x,y)=>dist(x)-dist(y))[0].slice(0,2):locations[id].at;
                 console.log(side,id,at);
                 await page.evaluate(async ({id,at})=>{
                   document.body.innerHTML='<main style="position:fixed;inset:0"></main>';
@@ -69,7 +72,7 @@ jobs:
                   window.walker=await city.explore('/avatars','a',at,0);
                   walker.setView('first');
                 },{id,at});
-                if(id==='us/new-york'){
+                if(id==='us/new-york'||id==='gb/london'){
                   await page.waitForFunction(()=>window.nyc,null,{timeout:45000});
                   locations[id]={at,target:await page.evaluate(()=>window.nyc)};
                   writeFileSync('out/positions.json',JSON.stringify(locations));
@@ -98,15 +101,11 @@ jobs:
           fail=0
           for side in after before; do
             if [ "$side" = before ]; then git restore --source="$BASE_SHA" --worktree packages/opencities/src places; fi
-            node site/scripts/prepare.mjs
-            wc -c site/public/viewer/*.js > "out/$side-bytes.txt"
-            node --input-type=module -e 'import fs from "node:fs";import {gzipSync} from "node:zlib";for(const f of fs.readdirSync("site/public/viewer").filter(f=>f.endsWith(".js"))){const b=fs.readFileSync(`site/public/viewer/${f}`);console.log(f,b.length,gzipSync(b).length)}' > "out/$side-gzip.txt"
-            node shoot.mjs "$side" speed 2>&1 | tee "out/$side-speed.txt"
             python3 - <<'PY'
           from pathlib import Path
           root=Path("packages/opencities/src/engine")
           for f,needle,extra in [
-            ('explore/index.ts','plates?.follow(renderer, at.x, at.z, street ? contact : undefined);','if(id==="us/new-york"){const p=plates?.up().find(p=>p.name==="East 40th Street");if(p){const {x,y,z,nx,nz}=p;window.nyc={x,y,z,nx,nz};}}'),
+            ('explore/index.ts','plates?.follow(renderer, at.x, at.z, street ? contact : undefined);','if(id==="us/new-york"||id==="gb/london"){const p=plates?.up().find(p=>p.name==="East 40th Street"||p.name==="Westminster Bridge Road");if(p){const {x,y,z,nx,nz}=p;window.nyc={x,y,z,nx,nz};}}'),
             ('explore/street-signs.ts','const first = m.plates[0];','(window.posts ??= []).push(...m.plates);'),
             ('view.ts','look.copy(person.step(dt, camera));','if(window.target){const p=window.target;camera.position.set(p.x+2.8*p.nx,p.y-1.42,p.z+2.8*p.nz);look.set(p.x,p.y,p.z);camera.lookAt(look);camera.updateMatrixWorld();}')]:
             p=root/f
