@@ -9,6 +9,7 @@ const { isStill, isBlank } = await import(`${root}/site/scripts/pull-request.mjs
 const sharp = (await import(`${root}/node_modules/sharp/dist/index.mjs`)).default;
 const { chromium } = await import(`${root}/node_modules/playwright-core/index.mjs`);
 mkdirSync(out, { recursive: true });
+const tag = process.argv.slice(2).map((p) => p.split("/")[1]).join("+");
 const NOW = new Date("2026-12-15T15:00:00Z");
 const spots = {
   "cl/valdivia": [
@@ -127,8 +128,8 @@ try {
     }
   }
 } finally { await browser.close(); }
-writeFileSync(`${out}/stats.json`, JSON.stringify(stats, null, 1));
+writeFileSync(`${out}/stats-${tag}.json`, JSON.stringify(stats, null, 1));
 // The usual speed table, as a slow phone with software drawing: sizes are exact, times are not.
-const speed = spawnSync("node", [`${root}/site/scripts/speed.mjs`, "cl/valdivia", "fr/paris", "gb/london", "pl/warsaw", "gb/farnham"], { cwd: root, env: { ...process.env, SITE: site, SIZES: `${out}/speed.json` }, encoding: "utf8", timeout: 40 * 60_000 });
+const speed = spawnSync("node", [`${root}/site/scripts/speed.mjs`, ...process.argv.slice(2)], { cwd: root, env: { ...process.env, SITE: site, SIZES: `${out}/speed-${tag}.json` }, encoding: "utf8", timeout: 40 * 60_000 });
 console.log(speed.stdout, speed.stderr);
 server.close();
