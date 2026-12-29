@@ -6,6 +6,7 @@ on:
     inputs:
       targets: { description: "Name of a JSON file in picture-judge/ listing {sha, place, id, tag, facings}", type: string, required: true }
       name: { description: Artifact name prefix, type: string, default: judge }
+      script: { description: "Script in picture-judge/ that takes the pictures", type: string, default: shoot.mjs }
 permissions:
   contents: read
 concurrency: { group: "picture-judge-${{ inputs.name }}" }
@@ -36,6 +37,7 @@ jobs:
       SHA: ${{ matrix.run.sha }}
       PLACE: ${{ matrix.run.place }}
       TARGETS_FILE: ${{ inputs.targets }}
+      SCRIPT: ${{ inputs.script }}
       FRAME: "1"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -74,7 +76,8 @@ jobs:
       - name: Take the pictures
         working-directory: city
         run: |
-          cp ../lab/picture-judge/shoot.mjs site/scripts/judge-shoot.mjs
+          [[ "$SCRIPT" =~ ^[a-z0-9-]+\.mjs$ ]]
+          cp "../lab/picture-judge/$SCRIPT" site/scripts/judge-shoot.mjs
           TARGETS="$PWD/../targets.json" node site/scripts/judge-shoot.mjs "$PWD" "$GITHUB_WORKSPACE/out" "$PLACE"
       - id: n
         run: echo "n=${SHA:0:10}-$(echo "$PLACE" | tr '/' '_')" >> "$GITHUB_OUTPUT"
