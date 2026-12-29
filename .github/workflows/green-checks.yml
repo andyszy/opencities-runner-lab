@@ -1,10 +1,39 @@
-name: Garden site comparisons
+name: Garden landing checks
 on:
   push:
     branches: [garden-landing-1229]
 permissions:
   contents: read
 jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        phase: [places, tests, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: andyszy/opencities
+          ref: cdcd179bf07cbb3ef5402edef90cbbd5420b4396
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+        if: matrix.phase == 'places'
+      - run: npm run neighbors
+        if: matrix.phase == 'places' && !cancelled()
+      - run: npm test
+        if: matrix.phase == 'tests'
+      - run: npm run build
+        if: matrix.phase == 'build'
+        env:
+          MAPS_URL: https://maps.opencities.dev
+      - run: npm run typecheck -w site
+        if: matrix.phase == 'build'
   pictures:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -16,7 +45,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: andyszy/opencities
-          ref: 6ef89f75f51d07463ac4d893e4e32056e4cae4b7
+          ref: cdcd179bf07cbb3ef5402edef90cbbd5420b4396
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -27,7 +56,7 @@ jobs:
           npx playwright-core install chromium
       - run: |
           set -euo pipefail
-          for rev in 4015fac7a7687093050a32c6bc15e21731fa92b1 6ef89f75f51d07463ac4d893e4e32056e4cae4b7; do
+          for rev in 4015fac7a7687093050a32c6bc15e21731fa92b1 cdcd179bf07cbb3ef5402edef90cbbd5420b4396; do
             git switch --detach "$rev"
             npm run prepare-data -w site
             # Use the project's software backend on Linux instead of macOS Metal.
