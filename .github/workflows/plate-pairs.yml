@@ -18,7 +18,7 @@ jobs:
     env:
       HEAD_SHA: ${{ inputs.head }}
       BASE_SHA: ${{ inputs.base }}
-      PREPARE_ONLY: fr/paris gb/london us/new-york jp/osaka kr/seoul pl/warsaw ca/ottawa ca/calgary ca/toronto br/sao-paulo br/brasilia br/rio-de-janeiro in/mumbai
+      PREPARE_ONLY: fr/paris gb/london us/new-york jp/osaka kr/seoul pl/warsaw in/mumbai
     steps:
       - run: '[[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]'
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -58,7 +58,7 @@ jobs:
             for(const id of process.env.PREPARE_ONLY.split(' ').slice(1)){
               if(side==='before'&&!locations[id])continue;
               const page=await browser.newPage({viewport:{width:960,height:600}});
-              const timer=setTimeout(()=>{console.error('Timed out',id);void page.close()},110000);
+              const timer=setTimeout(()=>{console.error('Timed out',id);void page.close()},180000);
               page.on('console',m=>{if(m.type()==='error'||m.text().startsWith('camera:'))console.log(id,m.text().slice(0,200))});
               page.on('pageerror',e=>console.error(id,e.message));
               try {
@@ -69,6 +69,12 @@ jobs:
                 const at=id==='gb/london'?[51.49904,-0.11247]:id==='us/new-york'?[40.75219,-73.98182]:s?s.corners.filter(c=>!c[6]&&(!['kr/seoul','jp/osaka','in/mumbai'].includes(id)||s.names[c[2]].length>1||s.names[c[4]].length>1)).sort((x,y)=>dist(x)-dist(y))[0].slice(0,2):locations[id].at;
                 console.log(side,id,at);
                 await page.evaluate(async ({id,at})=>{
+                  performance.setResourceTimingBufferSize(4000);
+                  const gl=WebGL2RenderingContext.prototype;
+                  for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){
+                    const real=gl[k];
+                    gl[k]=function(...args){if(window.showCity)return real.apply(this,args)};
+                  }
                   document.body.innerHTML='<main style="position:fixed;inset:0"></main>';
                   const {mountCity}=await import('/opencities.js');
                   window.city=await new Promise((onReady,onError)=>mountCity('main',{place:id,base:'/places',onReady,onError}));
@@ -93,10 +99,15 @@ jobs:
                   locations[id]={at,target};
                   writeFileSync('out/positions.json',JSON.stringify(locations));
                 }
-                await page.evaluate(p=>{window.target=p},locations[id].target);
+                await page.evaluate(async p=>{
+                  window.target=p;
+                  const frame=()=>new Promise(requestAnimationFrame);
+                  for(let i=0;i<45;i++)await frame();
+                  await document.fonts.ready;
+                  window.showCity=true;
+                },locations[id].target);
                 for(const time of ['afternoon','night']){
-                  await page.evaluate(t=>city.time(t),time);
-                  await page.waitForTimeout(4000);
+                  await page.evaluate(async t=>{city.time(t);for(let i=0;i<6;i++)await new Promise(requestAnimationFrame)},time);
                   await page.screenshot({path:`out/${id.split('/')[1]}-${time}-${side}.jpg`,quality:93});
                 }
                 console.log(id,await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/signs\.json|\.woff2|street-signs/.test(r.name)).map(r=>[r.name.split('/').pop(),r.encodedBodySize])));
