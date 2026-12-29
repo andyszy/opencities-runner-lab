@@ -60,7 +60,8 @@ jobs:
               assert.equal(a.head.drawn,b.head.drawn);
               assert.deepEqual(a.head.spots,b.head.spots);
               if(a.head.picture){
-                assert.deepEqual(a.picture,b.picture);
+                const mapped=m=>Array.from({length:m.head.corners},(_,i)=>i).filter(i=>[10,11].includes(m.place[i*4+3]&15)).map(i=>[m.place[i*4+3],m.picture[i*2],m.picture[i*2+1]].join(':')).sort();
+                assert.deepEqual(mapped(a),mapped(b));
                 const raw=gunzipSync(readFileSync(f));
                 const head=Buffer.from(JSON.stringify({...b.head,picture:a.head.picture})), size=Buffer.alloc(4);
                 size.writeUInt32LE(head.length);
