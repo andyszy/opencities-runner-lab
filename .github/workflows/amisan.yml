@@ -1,0 +1,33 @@
+name: Check Amisan terraces
+on:
+  push:
+    branches: [amisan-check-1229]
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: andyszy/opencities
+          ref: 403243c011e8573fcbca51106be088e51b963d41
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          node --experimental-strip-types site/scripts/art/seoul-amisan.mjs
+          npm run check -- places/kr/seoul
+          node --experimental-strip-types --test packages/opencities/tests/landmark.test.mjs
+          git add -N places/kr/seoul
+          git diff --check
+          git diff --stat
+          git diff --binary -- places/kr/seoul > "$RUNNER_TEMP/models.patch"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: generated-amisan
+          path: ${{ runner.temp }}/models.patch
+          retention-days: 3
