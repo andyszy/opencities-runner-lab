@@ -7,6 +7,7 @@ on:
       sha: { description: Full commit of andyszy/opencities with site/scripts/postcard.mjs, type: string, required: true }
       prs: { description: Merged pull request numbers, type: string, required: true }
       site: { description: Site to picture, type: string, default: "https://opencities.dev" }
+      runner: { description: Runner, type: choice, options: [macos-15, ubuntu-24.04], default: macos-15 }
       cards: { description: "Certificate cards to draw with site/scripts/certificate-cards.tsx, as USER/NUMBER", type: string, default: "" }
 permissions:
   contents: read
@@ -16,7 +17,7 @@ env:
   SITE: ${{ inputs.site }}
 jobs:
   postcards:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 40
     steps:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
