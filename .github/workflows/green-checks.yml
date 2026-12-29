@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: andyszy/opencities
-          ref: cdcd179bf07cbb3ef5402edef90cbbd5420b4396
+          ref: 9eeb5f1022a6f9355795ac26ecc383a2b3c89061
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: andyszy/opencities
-          ref: cdcd179bf07cbb3ef5402edef90cbbd5420b4396
+          ref: 9eeb5f1022a6f9355795ac26ecc383a2b3c89061
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -56,7 +56,7 @@ jobs:
           npx playwright-core install chromium
       - run: |
           set -euo pipefail
-          for rev in 4015fac7a7687093050a32c6bc15e21731fa92b1 cdcd179bf07cbb3ef5402edef90cbbd5420b4396; do
+          for rev in 4015fac7a7687093050a32c6bc15e21731fa92b1 9eeb5f1022a6f9355795ac26ecc383a2b3c89061; do
             git switch --detach "$rev"
             npm run prepare-data -w site
             # Use the project's software backend on Linux instead of macOS Metal.
