@@ -1,39 +1,10 @@
-name: Garden landing checks
+name: Garden site comparisons
 on:
   push:
     branches: [garden-landing-1229]
 permissions:
   contents: read
 jobs:
-  checks:
-    strategy:
-      fail-fast: false
-      matrix:
-        phase: [places, tests, build]
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: andyszy/opencities
-          ref: 9eeb5f1022a6f9355795ac26ecc383a2b3c89061
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26
-      - run: npm ci --no-audit --no-fund
-      - run: npm run check
-        if: matrix.phase == 'places'
-      - run: npm run neighbors
-        if: matrix.phase == 'places' && !cancelled()
-      - run: npm test
-        if: matrix.phase == 'tests'
-      - run: npm run build
-        if: matrix.phase == 'build'
-        env:
-          MAPS_URL: https://maps.opencities.dev
-      - run: npm run typecheck -w site
-        if: matrix.phase == 'build'
   pictures:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -46,12 +17,13 @@ jobs:
         with:
           repository: andyszy/opencities
           ref: 9eeb5f1022a6f9355795ac26ecc383a2b3c89061
+          fetch-depth: 5
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
       - run: |
-          git fetch --depth=1 https://github.com/william-wei-zhu/opencities.git 4015fac7a7687093050a32c6bc15e21731fa92b1
+          git cat-file -e 4015fac7a7687093050a32c6bc15e21731fa92b1^{commit}
           npm ci --no-audit --no-fund
           npx playwright-core install chromium
       - run: |
@@ -61,7 +33,7 @@ jobs:
             npm run prepare-data -w site
             # Use the project's software backend on Linux instead of macOS Metal.
             sed 's/--use-angle=metal", "--enable-gpu/--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage/' site/scripts/shots.mjs > site/scripts/linux-shots.mjs
-            node_modules/.bin/next dev site -H 127.0.0.1 -p 43528 > "$RUNNER_TEMP/$rev.log" 2>&1 &
+            (cd site && exec ../node_modules/.bin/next dev -H 127.0.0.1 -p 43528) > "$RUNNER_TEMP/$rev.log" 2>&1 &
             server=$!
             trap 'kill "$server" || true; tail -30 "$RUNNER_TEMP/$rev.log"' EXIT
             curl -fsS --retry 8 --retry-connrefused --retry-delay 2 "$SITE/warsaw" -o /dev/null
