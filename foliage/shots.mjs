@@ -89,7 +89,8 @@ try {
       const { page, context } = await open(place, true);
       for (const [name, pose, time] of spots[place]) {
         if (pose?.walk) {
-          await page.evaluate(([at, f]) => window.city.explore("/avatars", "a", at, f), [pose.walk, pose.facing]);
+          const ok = await page.evaluate(([at, f]) => window.city.explore("/avatars", "a", at, f).then(() => true, (e) => String(e)), [pose.walk, pose.facing]);
+          if (ok !== true) { console.log("no street view:", ok); continue; }
           await page.waitForTimeout(3000);
         } else await page.evaluate((p) => { const v = p ?? window.city.place.view; if (v) window.city.setCamera(v); }, pose);
         await page.evaluate((t) => window.city.time(t), time ?? "noon");

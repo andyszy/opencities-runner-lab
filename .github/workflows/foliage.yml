@@ -42,6 +42,7 @@ jobs:
             if [ -n "$PR" ]; then n=${PR%%:*} want=${PR##*:}; git fetch -q origin "refs/pull/$n/head"; [ "$(git rev-parse FETCH_HEAD)" = "$want" ]; git merge -q --no-ff -m "merge $n" FETCH_HEAD; fi
             echo "$side $(git rev-parse HEAD)"
             PREPARE_ONLY="$PLACES" node site/scripts/prepare.mjs
+            mkdir -p site/public/avatars/clips && for f in a.glb clips/idle.glb clips/run.glb clips/jump.glb clips/fly.glb; do curl -sfL -o site/public/avatars/$f https://opencities.dev/avatars/$f || echo "no $f"; done
             ls -l site/public/opencities.js site/public/viewer/*.js | awk '{print $5, $9}' > $GITHUB_WORKSPACE/bundle-$side.txt
             mkdir -p $GITHUB_WORKSPACE/out/$side && cp $GITHUB_WORKSPACE/bundle-$side.txt $GITHUB_WORKSPACE/out/$side/bundle.txt
             ROOT=$PWD OUT=$GITHUB_WORKSPACE/out/$side SIDE=$side node ../lab/foliage/shots.mjs $PLACES
