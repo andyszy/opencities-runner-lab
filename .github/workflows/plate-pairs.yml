@@ -13,7 +13,7 @@ permissions:
 concurrency: street-plate-pairs
 jobs:
   pairs:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 55
     env:
       HEAD_SHA: ${{ inputs.head }}
