@@ -1,0 +1,54 @@
+name: Foliage pictures
+# Before and after pictures and exact costs of leafy trees near the camera in map view, on Linux with software drawing.
+# Builds upstream main and a fork branch, each merged with one pull request. It gets no secrets and may only read.
+on:
+  workflow_dispatch:
+    inputs:
+      before: { description: Upstream main at this full SHA, type: string, required: true }
+      after: { description: Commit on andyszy/opencities, full SHA, type: string, required: true }
+      pr: { description: "Pull request to merge into both, as number:head-sha", type: string }
+      places: { description: Places to picture, type: string, required: true }
+permissions:
+  contents: read
+env:
+  BEFORE: ${{ inputs.before }}
+  AFTER: ${{ inputs.after }}
+  PR: ${{ inputs.pr }}
+  PLACES: ${{ inputs.places }}
+jobs:
+  foliage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { path: lab, persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Get the code
+        run: |
+          [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [[ "$AFTER" =~ ^[0-9a-f]{40}$ ]]
+          git clone -q --filter=blob:none --no-checkout https://github.com/william-wei-zhu/opencities.git city
+          cd city && git config user.name foliage && git config user.email foliage@localhost
+          git fetch -q https://github.com/andyszy/opencities.git "$AFTER"
+          git checkout -q "$BEFORE"
+          npm ci --no-audit --no-fund
+          npx playwright-core install --with-deps chromium
+      - name: Pictures
+        working-directory: city
+        run: |
+          for side in before after; do
+            sha=$BEFORE; [ $side = after ] && sha=$AFTER
+            git checkout -q -f "$sha" && git clean -qfdx -e node_modules
+            if [ -n "$PR" ]; then n=${PR%%:*} want=${PR##*:}; git fetch -q origin "refs/pull/$n/head"; [ "$(git rev-parse FETCH_HEAD)" = "$want" ]; git merge -q --no-ff -m "merge $n" FETCH_HEAD; fi
+            echo "$side $(git rev-parse HEAD)"
+            PREPARE_ONLY="$PLACES" node site/scripts/prepare.mjs
+            ls -l site/public/opencities.js site/public/viewer/*.js | awk '{print $5, $9}' > $GITHUB_WORKSPACE/bundle-$side.txt
+            mkdir -p $GITHUB_WORKSPACE/out/$side && cp $GITHUB_WORKSPACE/bundle-$side.txt $GITHUB_WORKSPACE/out/$side/bundle.txt
+            ROOT=$PWD OUT=$GITHUB_WORKSPACE/out/$side SIDE=$side node ../lab/foliage/shots.mjs $PLACES
+          done
+      - name: Same where nothing has trees
+        if: always()
+        run: cd out && for f in before/sagarmatha-everest-*.png; do cmp -s "$f" "after/${f#before/}" && echo "same $f" || echo "DIFFERENT $f"; done
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: foliage, path: out, retention-days: 5 }
