@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: andyszy/opencities
-          ref: b939bb7cbd58950d5ddbd61512624c99ca0d82b0
+          ref: caee971bd786427f0de4f0f099d9136bd2593162
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
